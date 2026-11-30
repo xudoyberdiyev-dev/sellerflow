@@ -5,6 +5,6 @@ FROM postgres:${PG_MAJOR}
 RUN apt-get update && apt-get install -y --no-install-recommends rclone ca-certificates curl gnupg \
     && rm -rf /var/lib/apt/lists/*
 COPY deploy/railway-backup/backup-offsite.sh /usr/local/bin/backup-offsite.sh
-RUN chmod 755 /usr/local/bin/backup-offsite.sh && useradd -m backup
-USER backup
+RUN chmod 755 /usr/local/bin/backup-offsite.sh && useradd -m sfbackup
+USER sfbackup
 ENTRYPOINT ["/usr/local/bin/backup-offsite.sh"]
