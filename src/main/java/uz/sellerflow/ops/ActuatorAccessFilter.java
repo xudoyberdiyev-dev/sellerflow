@@ -37,8 +37,12 @@ public class ActuatorAccessFilter extends OncePerRequestFilter {
         if (ip == null || ip.isBlank() || !ip.matches("[0-9a-fA-F:.]+")) return false; // DNS so'rovi qilinmasin
         try {
             InetAddress a = InetAddress.getByName(ip);
+            byte[] b = a.getAddress();
             return a.isLoopbackAddress() || a.isSiteLocalAddress()
-                    || (a.getAddress().length == 16 && (a.getAddress()[0] & 0xfe) == 0xfc); // IPv6 ULA fc00::/7
+                    || (b.length == 16 && (b[0] & 0xfe) == 0xfc) // IPv6 ULA fc00::/7
+                    // CGNAT 100.64.0.0/10 — Railway ichki tarmog'i (healthcheck). Ommaviy so'rov edge orqali keladi va
+                    // X-Real-IP bo'yicha mijoz IP'siga almashtiriladi, shuning uchun bu yerga tushmaydi.
+                    || (b.length == 4 && (b[0] & 0xff) == 100 && (b[1] & 0xc0) == 64);
         } catch (Exception e) {
             return false;
         }

@@ -85,7 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: shellcheck
-        run: shellcheck -S warning scripts/*.sh scripts/tests/*.sh deploy/*.sh
+        run: shellcheck -S warning scripts/*.sh scripts/tests/*.sh deploy/*.sh deploy/railway-backup/*.sh
 
   docker:
     runs-on: ubuntu-latest
@@ -93,7 +93,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Docker image build
-        run: docker build -t sellerflow:ci .
+        run: |
+          docker build -t sellerflow:ci .
+          docker build -f deploy/railway-backup/Dockerfile -t sellerflow-backup:ci .
+          docker run --rm --entrypoint sh sellerflow-backup:ci -c "rclone version | head -1 && gpg --version | head -1 && pg_dump --version"
       - name: docker compose config
         env:
           TELEGRAM_BOT_TOKEN: ci-placeholder
