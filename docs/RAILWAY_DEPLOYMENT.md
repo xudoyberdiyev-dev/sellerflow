@@ -86,6 +86,31 @@ Skript ketma-ketligi:
 
 Xato bo'lsa — alert chatga xabar ketadi. Lokal sinov: 2026-11-30, haqiqiy sxema bilan.
 
+## 4a. Uzum proksisi (O'zbekiston IP) — Railway'da majburiy
+
+**Tasdiqlangan (2026-11-30):** Railway EU West'dan Uzum Seller OpenAPI'ga so'rov WAF tomonidan bloklandi
+(403 HTML, botda «Uzum serverimiz so'rovini blokladi»). Kalit xatosi emas — IP xorijiy.
+
+Yechim: Uzum so'rovlarigina O'zbekistondagi kichik VPS'dagi proksi orqali yuboriladi. Bot, Telegram, baza,
+admin panel Railway'da qoladi.
+
+1. O'zbekistonda eng arzon VPS oling (1 vCPU / 512 MB yetadi; Ubuntu 22.04/24.04 yoki Debian 12).
+2. VPS'da root sifatida:
+   ```
+   curl -fsSLO https://raw.githubusercontent.com/xudoyberdiyev-dev/sellerflow/main/deploy/uz-proxy/setup.sh
+   bash setup.sh
+   ```
+   Skript Squid'ni login/parol bilan o'rnatadi, **faqat** `api-seller.uzum.uz:443` ga ruxsat beradi
+   (ochiq proksi bo'lmaydi) va Uzum'ga kalitsiz test so'rov yuborib, IP bloklanmaganini tekshiradi.
+3. `cat /root/sellerflow-uzum-proxy.txt` — chiqqan `UZUM_PROXY_URL=...` qiymatini Railway → sellerflow →
+   Variables ga **o'zingiz** kiriting va Deploy qiling. Logda `Uzum requests go through proxy <ip>:3128 (with credentials)`
+   chiqishi kerak (parol logga yozilmaydi).
+4. Botda Uzum kalitini qayta kiriting.
+
+Texnik: proksi paroli faqat 407 javobida proksiga beriladi (Uzum'ga emas); HTTPS CONNECT tunnelida Basic auth uchun
+JDK cheklovi `SellerFlowApplication.main()` da olib tashlanadi (JVM argumenti bilan aniq berilgan bo'lsa — tegilmaydi).
+Proksi o'chsa — Uzum sinxronizatsiyasi `NETWORK` xatosi bilan to'xtaydi, botning qolgan qismi ishlayveradi.
+
 ## 5. Tiklash (restore)
 1. R2'dan kerakli `sellerflow_*.dump.gpg` ni yuklab oling.
 2. Shifrni oching: `gpg -d -o db.dump sellerflow_….dump.gpg` (backup paroli bilan).

@@ -5,12 +5,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
+import java.net.Authenticator;
+import java.net.InetSocketAddress;
+import java.net.PasswordAuthentication;
+import java.net.HttpURLConnection;
+import java.net.Proxy;
+import java.net.URI;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,14 +61,73 @@ public class UzumClient {
     private final Map<Integer, Long> lastCall = new ConcurrentHashMap<>();
     private LongConsumer sleeper = UzumClient::sleep;
 
+    public UzumClient(String baseUrl, long gapMs, ObjectMapper mapper) {
+        this(baseUrl, gapMs, "", mapper);
+    }
+
+    /**
+     * @param proxyUrl ixtiyoriy chiquvchi proksi ({@code http://user:parol@host:port}). Uzum WAF xorijiy IP'larni
+     *                 bloklaydi, shuning uchun server chet elda bo'lsa Uzum so'rovlari O'zbekistondagi proksi orqali
+     *                 yuboriladi. Faqat shu klientga ta'sir qiladi; parol logga yozilmaydi.
+     */
+    @Autowired
     public UzumClient(@Value("${sellerflow.uzum.api-base-url:https://api-seller.uzum.uz/api/seller-openapi}") String baseUrl,
-                      @Value("${sellerflow.uzum.request-gap-ms:550}") long gapMs, ObjectMapper mapper) {
-        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
-        rf.setConnectTimeout(10_000);
-        rf.setReadTimeout(30_000);
-        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(rf).build();
+                      @Value("${sellerflow.uzum.request-gap-ms:550}") long gapMs,
+                      @Value("${sellerflow.uzum.proxy-url:}") String proxyUrl,
+                      ObjectMapper mapper) {
+        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(proxyUrl)).build();
         this.mapper = mapper;
         this.gapMs = gapMs;
+    }
+
+    static ClientHttpRequestFactory requestFactory(String proxyUrl) {
+        if (proxyUrl == null || proxyUrl.isBlank()) {
+            SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
+            rf.setConnectTimeout(10_000);
+            rf.setReadTimeout(30_000);
+            return rf;
+        }
+        URI u;
+        try {
+            u = URI.create(proxyUrl.strip());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("UZUM_PROXY_URL noto'g'ri (kutilgan: http://user:parol@host:port)");
+        }
+        if (!"http".equalsIgnoreCase(u.getScheme()) || u.getHost() == null || u.getPort() <= 0) {
+            throw new IllegalStateException("UZUM_PROXY_URL noto'g'ri (kutilgan: http://user:parol@host:port)");
+        }
+        Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(u.getHost(), u.getPort()));
+        String userInfo = u.getRawUserInfo();
+        Authenticator auth = null;
+        if (userInfo != null && !userInfo.isEmpty()) {
+            int i = userInfo.indexOf(':');
+            String user = URLDecoder.decode(i < 0 ? userInfo : userInfo.substring(0, i), StandardCharsets.UTF_8);
+            char[] pass = URLDecoder.decode(i < 0 ? "" : userInfo.substring(i + 1), StandardCharsets.UTF_8).toCharArray();
+            auth = new Authenticator() {
+                @Override
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    // Faqat proksi so'rasa (407) beriladi — Uzum serveriga hech qachon yuborilmaydi
+                    return getRequestorType() == RequestorType.PROXY ? new PasswordAuthentication(user, pass) : null;
+                }
+            };
+        }
+        final Authenticator proxyAuth = auth;
+        // HttpURLConnection: Authenticator shu ulanishgagina beriladi (global emas) va
+        // qo'lda qo'yilgan Authorization (Uzum kaliti) sarlavhasi saqlanadi.
+        SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory() {
+            @Override
+            protected void prepareConnection(HttpURLConnection connection, String httpMethod) throws IOException {
+                super.prepareConnection(connection, httpMethod);
+                connection.setInstanceFollowRedirects(false);
+                if (proxyAuth != null) connection.setAuthenticator(proxyAuth);
+            }
+        };
+        rf.setProxy(proxy);
+        rf.setConnectTimeout(10_000);
+        rf.setReadTimeout(30_000);
+        log.info("Uzum requests go through proxy {}:{}{}", u.getHost(), u.getPort(),
+                proxyAuth == null ? "" : " (with credentials)");
+        return rf;
     }
 
     /** Testlar uchun. */
