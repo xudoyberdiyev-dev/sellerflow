@@ -1,6 +1,6 @@
 package uz.sellerflow.marketplace;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import uz.sellerflow.account.AccountEntities.SalesChannel;

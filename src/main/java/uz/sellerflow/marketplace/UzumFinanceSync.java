@@ -1,6 +1,6 @@
 package uz.sellerflow.marketplace;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import uz.sellerflow.common.TextUtil;
@@ -157,7 +157,7 @@ public class UzumFinanceSync {
             }
             String s = n.asText("").strip();
             if (s.isEmpty()) continue;
-            if (s.matches("\\d{10,13}")) return instant(new com.fasterxml.jackson.databind.node.LongNode(Long.parseLong(s)));
+            if (s.matches("\\d{10,13}")) return instant(new tools.jackson.databind.node.LongNode(Long.parseLong(s)));
             try {
                 return OffsetDateTime.parse(s).toInstant();
             } catch (DateTimeParseException e) {
@@ -171,7 +171,7 @@ public class UzumFinanceSync {
         return null;
     }
 
-    private static Instant instant(com.fasterxml.jackson.databind.node.LongNode n) {
+    private static Instant instant(tools.jackson.databind.node.LongNode n) {
         long v = n.asLong();
         return v > 100_000_000_000L ? Instant.ofEpochMilli(v) : Instant.ofEpochSecond(v);
     }

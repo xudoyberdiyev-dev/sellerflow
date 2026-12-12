@@ -54,6 +54,8 @@ Base image'lar `tag@sha256` ko'rinishida; Dependabot haftalik yangilaydi. Regist
 
 ## 3. Ochiq zaifliklar va asoslangan istisnolar
 
+> **2026-12-12 yangilanish:** branch `claude/spring-boot-4` Spring Boot 4.2.0 (Spring Framework 7.1.0) ga o'tadi. Merge qilingach quyidagi ikki zaiflik yopiladi va `osv-scanner.toml` da istisno qolmaydi. Jadval tarix uchun qoldirildi.
+
 | ID | Paket | CVSS | Bizga tegishlimi | Qaror |
 |---|---|---|---|---|
 | GHSA-pc63-qcmh-9cmg (CVE-2026-47884) | spring-webmvc 6.2.19 | 9.8 | **Yo'q.** Faqat `XsltView` + `/**` view rendering bilan ekspluatatsiya qilinadi. SellerFlow'da view rendering yo'q (faqat `@RestController` JSON va statik admin UI) | Istisno 2027-02-28 gacha (`osv-scanner.toml`); Spring Boot 4 ga o'tish — H-1 |

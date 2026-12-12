@@ -189,7 +189,7 @@ public class SettingsHandler {
         Kb kb = Kb.create();
         for (var r : list) {
             sb.append("\n🛒 <b>").append(r.channel().label()).append("</b>\n");
-            r.expenses().fields().forEachRemaining(en -> {
+            r.expenses().properties().forEach(en -> {
                 try {
                     var c = uz.sellerflow.calculation.CalcTypes.ExpenseCategory.byCode(en.getKey());
                     sb.append("• ").append(CalcModel.label(c)).append(": ")

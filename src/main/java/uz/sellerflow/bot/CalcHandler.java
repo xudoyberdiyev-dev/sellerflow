@@ -1,6 +1,6 @@
 package uz.sellerflow.bot;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import uz.sellerflow.account.AccountEntities.SalesChannel;
 import uz.sellerflow.calculation.CalcTypes.Accuracy;
@@ -117,7 +117,7 @@ public class CalcHandler {
             return;
         }
         var exp = s.obj("exp");
-        saved.get().fields().forEachRemaining(en -> {
+        saved.get().properties().forEach(en -> {
             ExpenseCategory c;
             try {
                 c = ExpenseCategory.byCode(en.getKey());

@@ -1,7 +1,7 @@
 package uz.sellerflow.support;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import uz.sellerflow.marketplace.UzumClient;
 
 import java.util.ArrayList;

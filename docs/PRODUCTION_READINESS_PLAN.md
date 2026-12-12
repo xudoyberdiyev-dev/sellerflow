@@ -35,7 +35,7 @@ Darajalar: **CRITICAL** (beta'dan oldin albatta), **HIGH** (beta'dan oldin yoki 
 ### HIGH
 | ID | Ish | Kim | Muddat / izoh |
 |---|---|---|---|
-| H-1 | **Spring Boot 4 (Spring Framework 7.0.9+) ga o'tish** — 2 ta Critical CVE'ning ochiq tuzatmasi faqat shu yerda. Jackson 3, Hibernate 7, test infratuzilmasi | Claude | 2–5 kun; istisno muddati **2027-02-28** (`osv-scanner.toml`) |
+| H-1 | ~~Spring Boot 4 ga o'tish~~ — **bajarildi (2026-12-12, branch `claude/spring-boot-4`)**: Boot 4.2.0, Spring Framework 7.1.0, Jackson 3.1, Hibernate 7.4, Tomcat 11, Flyway 12; 213/213 test yashil; `osv-scanner.toml` dagi ikki istisno olib tashlandi. Merge va deploy — egasining roziligi bilan | Claude | Merge'dan keyin CI'da osv-scanner yashil bo'lishi kerak |
 | H-2 | Real Uzum javoblari asosida moliya maydonlarini aniqlashtirish (`commission` qator jamimi, `PARTIALLY_CANCELLED.amount`, sana formati, INCOME kompensatsiyalar) va contract test (anonimlashtirilgan namuna JSON) | Claude | C-4 dan keyin |
 | H-3 | Server tashqarisiga backup (rclone → bulut, kunlik), haftalik tekshiruv | Egasi | `PRODUCTION_DEPLOYMENT.md` §6 |
 | H-4 | Yuridik: xizmat shartlari, maxfiylik siyosati, Uzum ma'lumotlarini qayta ishlash, saqlash muddatlari, `DELETION_PURGE_DATA` | Egasi + yurist | `BETA_TEST_PLAN.md` §8 |

@@ -1,9 +1,9 @@
 package uz.sellerflow.ops;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Status;
 import uz.sellerflow.support.FakeTelegram;
 
 import java.nio.file.Files;

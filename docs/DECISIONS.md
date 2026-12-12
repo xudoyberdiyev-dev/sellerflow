@@ -146,3 +146,10 @@ Manba: `SellerFlow_MASTER_TOLIQ_17_SAVOL_JAVOB_2026-11-05.md` (MASTER v1.1).
 | WAF-ALERT | WAF bloki kalit ulashda, qo'lda va kunlik sinxronda aniqlansa operatorga bitta alert (soatiga 1 marta), proksi sozlanganmi — maslahat bilan; proksi manzili va paroli logga yoki alertga chiqmaydi. |
 | DEEP-SYNC | Uzum moliya: odatda 35 kunlik oyna; 30 kunda bir marta 90 kunlik chuqur o'qish (V15 `finance_deep_synced_at`) — kech bekor qilingan yoki qaytarilgan sotuvlar statusi yangilanadi. |
 
+## 2026-12-12 — Spring Boot 4 (H-1)
+
+| ID | Qaror |
+|---|---|
+| SB4-UPGRADE | Spring Boot 3.5.16 → 4.2.0. Jackson 3 (`tools.jackson.*`; annotatsiyalar `com.fasterxml.jackson.annotation` da qoladi), modulli starterlar (`spring-boot-starter-webmvc`, `spring-boot-starter-flyway`). 3.5 BOM ustidagi patch overridelar olib tashlandi — 4.2.0 BOM yangiroq versiyalarni beradi; faqat `commons-lang3` 3.22.0 da qoldirildi (BOM 3.21.0 beradi). |
+| SB4-METRICS | `management.metrics.use-global-registry=true` aniq yozildi: kod `Metrics.counter(...)` (global registry) ishlatadi, Boot 4 test konteksti esa uni sukut bo'yicha ulamaydi. |
+| SB4-CVE | CVE-2026-47884 / 47890 uchun muddatli istisnolar olib tashlandi — tuzatma Spring Framework 7.0.9+ da, bizda 7.1.0. |

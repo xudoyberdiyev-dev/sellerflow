@@ -1,7 +1,7 @@
 package uz.sellerflow.telegram;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Status;
 
 import java.time.Clock;
 import java.time.Duration;
