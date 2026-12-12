@@ -137,3 +137,12 @@ Manba: `SellerFlow_MASTER_TOLIQ_17_SAVOL_JAVOB_2026-11-05.md` (MASTER v1.1).
 | PR-PROXY | Admin uchun HTTPS — ixtiyoriy Caddy override; faqat `/admin/*` o'tkaziladi, `/actuator` tashqariga yopiq. Standart yo'l — SSH tunnel. |
 | PR-CI | Backup/restore skript testlari CI'da `postgres:16` ichida (production bilan bir xil image, gpg tekshiruvi). |
 | PR-SERVER | Beta uchun 4 GB RAM / 2 vCPU / 40 GB SSD tavsiya; 2 GB — faqat swap bilan. Hosting O'zbekistonda (Uzum WAF). |
+
+## 2026-12-12 — Tungi ishlar
+
+| ID | Qaror |
+|---|---|
+| LOCK-CONN | Bot advisory lock ulanishi `DriverManager` orqali alohida ochiladi (pool'dan emas): uzoq yashaydigan ulanish pool slotini band qilmaydi va leak detector ogohlantirmaydi. |
+| WAF-ALERT | WAF bloki kalit ulashda, qo'lda va kunlik sinxronda aniqlansa operatorga bitta alert (soatiga 1 marta), proksi sozlanganmi — maslahat bilan; proksi manzili va paroli logga yoki alertga chiqmaydi. |
+| DEEP-SYNC | Uzum moliya: odatda 35 kunlik oyna; 30 kunda bir marta 90 kunlik chuqur o'qish (V15 `finance_deep_synced_at`) — kech bekor qilingan yoki qaytarilgan sotuvlar statusi yangilanadi. |
+

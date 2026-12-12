@@ -18,6 +18,8 @@ Darajalar: **CRITICAL** (beta'dan oldin albatta), **HIGH** (beta'dan oldin yoki 
 | F-8 | MEDIUM | Uzum kunlik sinxronida tizimli xato yoki WAF bo'lsa — operatorga alert | `UzumService.nightly` |
 | F-9 | HIGH | Tenant isolation testlari V2–V3 ma'lumotlari uchun (hisobot, import, tannarx oqimi, Uzum kaliti AAD) | `TenantIsolationIT` |
 | F-10 | MEDIUM | Moliya: hisobot izchilligi, nol va juda katta qiymatlar testlari | `TenantIsolationIT.report_isDeterministic…` |
+| F-11 | MEDIUM | Bot qulfi (PG advisory lock) ulanishi Hikari pool'dan tashqarida — Railway logidagi «Apparent connection leak» ogohlantirishi yo'qoldi (2026-12-12) | `PollingLockIT` |
+| F-12 | HIGH | Uzum WAF (xorijiy IP 403): sotuvchi kalit ulaganda va qo'lda sinxronda ham operatorga alert (soatiga 1 marta), startup logida proksi holati, `docs/UZUM_PROXY.md` (2026-12-12) | `UzumWafAlertTest` |
 
 ## 2. Ochiq ishlar (ustuvorlik bo'yicha)
 
@@ -44,10 +46,10 @@ Darajalar: **CRITICAL** (beta'dan oldin albatta), **HIGH** (beta'dan oldin yoki 
 |---|---|---|
 | M-1 | Admin UI'ni mobil va desktop'da qo'lda ko'rib chiqish (loading/xato holatlari) | Egasi + Claude |
 | M-2 | Server resurs monitoringi: disk ≥ 80% va RAM alerti (cron + alert chat) — `PRODUCTION_DEPLOYMENT.md` §8 dagi skript | Egasi |
-| M-3 | Uzum: 35 kundan eski sotuvlar statusini oylik chuqur qayta o'qish | Claude |
+| M-3 | ~~Uzum: 35 kundan eski sotuvlar statusini oylik chuqur qayta o'qish~~ — **bajarildi (2026-12-12)**: V15 `finance_deep_synced_at`, 30 kunda bir 90 kunlik oyna; `MarketplaceFlowsIT.financeWindow_deepReadMonthly` | Claude |
 | M-4 | Versiyalangan image (GHCR) va bir buyruqli rollback | Claude + egasi (registry qarori) |
 | M-5 | Davr hisobotida qaytarilgan pul alohida qator (Uzum `/v1/return` asosida) | Claude |
-| M-6 | GitHub Actions: Node 20 deprecated ogohlantirishlari — action versiyalarini yangilash | Claude |
+| M-6 | ~~GitHub Actions: Node 20 deprecated ogohlantirishlari~~ — **bajarildi (2026-12-12)**: checkout v7, setup-java v6, setup-node v7, upload-artifact v7 (SHA bilan) | Claude |
 
 ### LOW
 | ID | Ish |
