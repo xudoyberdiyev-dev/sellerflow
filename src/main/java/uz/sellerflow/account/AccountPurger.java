@@ -31,8 +31,9 @@ public class AccountPurger {
             jdbc.update("delete from business_channels where business_id = ?", businessId);
             jdbc.update("delete from marketplace_sales where business_id = ?", businessId);
             jdbc.update("delete from marketplace_expenses where business_id = ?", businessId);
-            jdbc.update("update businesses set min_margin_pct = null where id = ?", businessId);
-            jdbc.update("update businesses set business_name = null, display_name = null, updated_at = now() where id = ?", businessId);
+            // L-4: version oshiriladi — ochiq JPA nusxasi (Business @Version) tozalangan maydonlarni qayta yozolmaydi
+            jdbc.update("update businesses set min_margin_pct = null, business_name = null, display_name = null, "
+                    + "updated_at = now(), version = version + 1 where id = ?", businessId);
             jdbc.update("update access_grants set status = 'REVOKED', revoked_at = now(), revoked_by = 'SYSTEM', version = version + 1 "
                     + "where business_id = ? and status in ('REQUESTED','APPROVED')", businessId);
         }

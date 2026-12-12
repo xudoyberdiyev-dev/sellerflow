@@ -951,6 +951,23 @@ class AdminApiIT extends IntegrationTest {
         assertThat(lastText(u)).contains("yopilgan");
     }
 
+    /** L-4: biznes profilini tozalovchi native UPDATE'lar versiyani oshiradi — eski JPA nusxasi tozalangan nomni qayta yozolmaydi. */
+    @Test
+    void deletionAndPurge_bumpBusinessVersion() {
+        long u = onboardedUser();
+        long userId = jdbc.queryForObject("select id from users where telegram_user_id = ?", Long.class, u);
+        int v0 = jdbc.queryForObject("select version from businesses where owner_user_id = ?", Integer.class, userId);
+        jdbc.update("update users set status = 'DELETION_REQUESTED', deletion_requested_at = now() - interval '31 days' where id = ?", userId);
+        assertThat(deletionJob.run()).isEqualTo(1);
+        int v1 = jdbc.queryForObject("select version from businesses where owner_user_id = ?", Integer.class, userId);
+        assertThat(v1).isGreaterThan(v0);
+        txTemplate.executeWithoutResult(s -> purger.purge(userId, "test", "L-4"));
+        int v2 = jdbc.queryForObject("select version from businesses where owner_user_id = ?", Integer.class, userId);
+        assertThat(v2).isGreaterThan(v1);
+        assertThat(jdbc.queryForMap("select business_name, min_margin_pct from businesses where owner_user_id = ?", userId))
+                .containsEntry("business_name", null).containsEntry("min_margin_pct", null);
+    }
+
     /** M-23 + M-25: o'chirish matni haqiqatga mos; foydalanuvchi so'rovni botning o'zida bekor qiladi. */
     @Test
     void deletionRequest_textIsTruthful_andUserCanCancelInBot() {

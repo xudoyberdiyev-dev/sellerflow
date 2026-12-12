@@ -57,7 +57,7 @@ Darajalar: **CRITICAL** (beta'dan oldin albatta), **HIGH** (beta'dan oldin yoki 
 | L-1 | Base image'larni digest bilan pinlash |
 | L-2 | `DB_PASSWORD` ni ham Docker secret'ga (Postgres `POSTGRES_PASSWORD_FILE`) |
 | L-3 | Admin UI mayda kamchiliklari (OtpInput, fokus, sessiya tugash ogohlantirishi) |
-| L-4 | Native UPDATE'larda `version` oshirish (optimistic lock izchilligi) |
+| L-4 | ~~Native UPDATE'larda `version` oshirish~~ — **bajarildi (2026-12-12)**: `businesses` ni tozalovchi UPDATE'lar (o'chirish va purge) endi `version` ni oshiradi; `products`, `users`, `access_grants` avvaldan oshirardi. `users.last_seen_at` ataylab oshirilmaydi (har xabarda konflikt bo'lmasin). Test: `AdminApiIT.deletionAndPurge_bumpBusinessVersion` |
 
 ## 3. Server talabi bahosi
 

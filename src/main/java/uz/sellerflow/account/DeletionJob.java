@@ -73,7 +73,7 @@ public class DeletionJob {
         }
         purger.clearActivity(userId);
         if (businessId != null) {
-            jdbc.update("update businesses set business_name = null, display_name = null, updated_at = now() where id = ?", businessId);
+            jdbc.update("update businesses set business_name = null, display_name = null, updated_at = now(), version = version + 1 where id = ?", businessId);
             jdbc.update("update access_grants set status = 'REVOKED', revoked_at = now(), revoked_by = 'SYSTEM', version = version + 1 "
                     + "where business_id = ? and status in ('REQUESTED','APPROVED')", businessId);
         }
