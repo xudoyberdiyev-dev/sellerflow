@@ -49,8 +49,8 @@
   - `docker` guruhiga faqat operator;
   - `docker inspect` chiqishini hech kimga yubormang.
 
-### 2.3 Docker image'lar digest bilan pinlanmagan — **ochiq (LOW)**
-Dependabot haftalik yangilaydi. Registry va versiyalangan image'lar — reja M-4.
+### 2.3 Docker image'lar digest bilan pinlanmagan — **yopildi (2026-12-12, L-1)**
+Base image'lar `tag@sha256` ko'rinishida; Dependabot haftalik yangilaydi. Registry va versiyalangan image'lar — reja M-4.
 
 ## 3. Ochiq zaifliklar va asoslangan istisnolar
 

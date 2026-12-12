@@ -54,7 +54,7 @@ Darajalar: **CRITICAL** (beta'dan oldin albatta), **HIGH** (beta'dan oldin yoki 
 ### LOW
 | ID | Ish |
 |---|---|
-| L-1 | Base image'larni digest bilan pinlash |
+| L-1 | ~~Base image'larni digest bilan pinlash~~ — **bajarildi (2026-12-12)**: `Dockerfile` (node, maven, temurin), `docker-compose.yml` (postgres:16), `docker-compose.proxy.yml` (caddy:2) — `tag@sha256`; Dependabot (docker) digestni haftalik yangilaydi. Docker build bu muhitda ishga tushirilmadi (daemon yo'q) — birinchi build'da tekshiriladi |
 | L-2 | `DB_PASSWORD` ni ham Docker secret'ga (Postgres `POSTGRES_PASSWORD_FILE`) |
 | L-3 | Admin UI mayda kamchiliklari (OtpInput, fokus, sessiya tugash ogohlantirishi) |
 | L-4 | ~~Native UPDATE'larda `version` oshirish~~ — **bajarildi (2026-12-12)**: `businesses` ni tozalovchi UPDATE'lar (o'chirish va purge) endi `version` ni oshiradi; `products`, `users`, `access_grants` avvaldan oshirardi. `users.last_seen_at` ataylab oshirilmaydi (har xabarda konflikt bo'lmasin). Test: `AdminApiIT.deletionAndPurge_bumpBusinessVersion` |

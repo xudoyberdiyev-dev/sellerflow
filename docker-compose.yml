@@ -7,7 +7,7 @@ x-logging: &default-logging
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     restart: unless-stopped
     logging: *default-logging
     # M-20: xotira chegaralari 2 GB RAM'li server uchun (db 512M + app 768M + backup 256M ≈ 1.5 GB, qolgani OS)
@@ -78,7 +78,7 @@ services:
   # Kunlik avtomatik backup: ./backups papkasiga. Rotatsiya faqat muvaffaqiyatli backupdan keyin,
   # eng yangi BACKUP_MIN_KEEP (7) nusxa doim saqlanadi; holat: ./backups/status.json
   backup:
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 256m
