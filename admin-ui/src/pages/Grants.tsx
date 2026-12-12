@@ -258,7 +258,7 @@ export function Grants({ me }: { me: Me }) {
         { value: 'closed', label: 'Yopilgan', count: count('closed') },
       ]} />
       <DataTable caption="Kirish so‘rovlari" selectable={false} columns={columns} rows={rows} pageSize={20}
-        loading={all.loading && !all.data} error={all.error} onRetry={reloadAll}
+        loading={all.loading && !all.data} refreshing={all.loading && !!all.data} error={all.error} onRetry={reloadAll}
         footer={all.data ? <Pager page={page} total={all.data.total} size={GRANT_PAGE} onPage={setPage} /> : null}
         emptyTitle={sellerQ ? 'Bu sotuvchi uchun so‘rov yo‘q' : 'Kirish so‘rovlari yo‘q'}
         emptyDescription="Sotuvchi kartasidan yoki «Yangi so‘rov» tugmasi orqali so‘rov yuboring."
@@ -291,7 +291,7 @@ export function AccessViewer() {
   return (
     <div className="sf-page">
       <PageHeader title="Tijoriy ma’lumot · faqat ko‘rish" description={`Kirish ruxsati #${grantId}. Ma’lumotni nusxalamang va uchinchi shaxslarga bermang.`}
-        actions={<Button icon="arrow-left" onClick={() => nav('/grants')}>Kirish so‘rovlari</Button>} />
+        back={{ label: 'Kirish so‘rovlari', onClick: () => nav('/grants') }} />
       {closed ? (
         <Card>
           <EmptyState kind="privacy" title={closed === 'expired' ? 'Kirish muddati tugadi' : closed === 'ended' ? 'Kirish tugatildi' : 'Ruxsat faol emas'}

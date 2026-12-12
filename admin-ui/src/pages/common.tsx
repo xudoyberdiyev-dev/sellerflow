@@ -1,13 +1,14 @@
 // D-6: sahifalar uchun umumiy qismlar — sarlavha, holat/kanal yorliqlari, sahifalash, xato chegarasi.
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { Badge, Button, Card, EmptyState, IconButton, Select } from '../components'
+import { Badge, Button, Card, EmptyState, Icon, IconButton, Select } from '../components'
 import { ACCOUNT_STATUS, GRANT_STATUS } from './labels'
 
-export function PageHeader({ title, description, actions, meta }:
-  { title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: ReactNode }) {
+export function PageHeader({ title, description, actions, meta, back }:
+  { title: ReactNode; description?: ReactNode; actions?: ReactNode; meta?: ReactNode; back?: { label: string; onClick: () => void } }) {
   return (
     <div className="sf-page-header">
       <div className="sf-page-header__text">
+        {back && <button type="button" className="sf-back" onClick={back.onClick}><Icon name="arrow-left" size={14} />{back.label}</button>}
         <h1 className="sf-page-header__title">{title}</h1>
         {description && <p className="sf-page-header__desc">{description}</p>}
         {meta}

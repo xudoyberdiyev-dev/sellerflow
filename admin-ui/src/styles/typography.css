@@ -14,7 +14,8 @@
   --weight-medium: 500;
   --weight-semibold: 600;
 
-  --tracking-tight: -0.011em;  /* 20px+ */
+  --tracking-tight: -0.018em;  /* 20px+ */
+  --tracking-display: -0.025em;
   --tracking-caps: 0.04em;     /* 12px uppercase labels */
 
   /* Semantic roles */

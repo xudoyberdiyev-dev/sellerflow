@@ -19,8 +19,6 @@ type Stage =
   | { kind: 'setup'; step: 1 | 2; setupToken: string; secret: string; uri: string }
   | { kind: 'locked'; reason: 'LOCKED' | 'TOO_MANY_ATTEMPTS' }
 
-const card: React.CSSProperties = { padding: 24, display: 'grid', gap: 16 }
-
 /** D-4: Kirish — parol, 2FA ulash (QR → kod), OTP, bloklanish holati, sessiya tugashi xabari. */
 export function Login({ onLogin }: { onLogin: (me: Me, mustChangePassword: boolean) => void }) {
   const [email, setEmail] = useState('')
@@ -90,14 +88,14 @@ export function Login({ onLogin }: { onLogin: (me: Me, mustChangePassword: boole
   const back = () => { setStage({ kind: 'password' }); setCode(''); setError(null) }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: 'var(--bg-app)' }}>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <div style={{ display: 'inline-flex', marginBottom: 12 }}><LogoMark size={40} /></div>
-          <h1 style={{ font: 'var(--type-h2, 600 20px/28px var(--font-sans))', margin: 0 }}>SellerFlow Admin</h1>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>Faqat platforma administratorlari uchun</p>
+    <div className="sf-auth">
+      <div className="sf-auth__inner">
+        <div className="sf-auth__brand">
+          <LogoMark size={36} />
+          <h1 className="sf-auth__title">SellerFlow Admin</h1>
+          <p className="sf-auth__sub">Faqat platforma administratorlari uchun</p>
         </div>
-        <form onSubmit={submit} className="sf-card" style={card} aria-label="Kirish">
+        <form onSubmit={submit} className="sf-card sf-auth__card" aria-label="Kirish">
           {expired && stage.kind === 'password' && (
             <InlineAlert tone="warning" title="Sessiya tugadi">Xavfsizlik uchun qaytadan kiring.</InlineAlert>
           )}
@@ -111,43 +109,43 @@ export function Login({ onLogin }: { onLogin: (me: Me, mustChangePassword: boole
               <Field label="Parol">
                 <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
-              <Button type="submit" variant="primary" loading={busy} disabled={busy} style={{ width: '100%' }}>Kirish</Button>
+              <Button type="submit" variant="primary" loading={busy} disabled={busy} className="sf-btn--block">Kirish</Button>
             </>
           )}
 
           {stage.kind === 'code' && (
             <>
               <div>
-                <strong>Ikki bosqichli tasdiqlash</strong>
-                <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>Authenticator ilovasidagi 6 xonali kodni kiriting.</p>
+                <h2 className="sf-auth__step-title">Ikki bosqichli tasdiqlash</h2>
+                <p className="sf-auth__hint">Authenticator ilovasidagi 6 xonali kodni kiriting.</p>
               </div>
               <OtpInput value={code} onChange={setCode} onComplete={(v) => void send(v)} disabled={busy} invalid={!!error} autoFocus />
-              <Button type="submit" variant="primary" loading={busy} disabled={busy || code.length !== 6} style={{ width: '100%' }}>Tasdiqlash</Button>
+              <Button type="submit" variant="primary" loading={busy} disabled={busy || code.length !== 6} className="sf-btn--block">Tasdiqlash</Button>
               <Button variant="ghost" onClick={back}>Ortga</Button>
             </>
           )}
 
           {stage.kind === 'setup' && (
             <>
-              <ol className="sf-steps" aria-label="2FA ulash bosqichlari" style={{ display: 'flex', gap: 12, margin: 0, padding: 0, listStyle: 'none', color: 'var(--text-secondary)', fontSize: 13 }}>
-                <li style={{ fontWeight: stage.step === 1 ? 600 : 400, color: stage.step === 1 ? 'var(--text-primary)' : undefined }}>1. QR kodni skanerlash</li>
-                <li style={{ fontWeight: stage.step === 2 ? 600 : 400, color: stage.step === 2 ? 'var(--text-primary)' : undefined }}>2. Kodni tasdiqlash</li>
+              <ol className="sf-steps" aria-label="2FA ulash bosqichlari">
+                <li data-state={stage.step === 1 ? 'current' : 'done'} aria-current={stage.step === 1 ? 'step' : undefined}><span className="sf-steps__n">1</span>QR kodni skanerlash</li>
+                <li data-state={stage.step === 2 ? 'current' : undefined} aria-current={stage.step === 2 ? 'step' : undefined}><span className="sf-steps__n">2</span>Kodni tasdiqlash</li>
               </ol>
               {stage.step === 1 ? (
                 <>
                   <InlineAlert tone="info">Ikki bosqichli himoya majburiy. Google Authenticator yoki Authy ilovasida QR kodni skanerlang.</InlineAlert>
-                  {qr && <img src={qr} alt="2FA QR kod" width={200} height={200} style={{ margin: '0 auto', display: 'block' }} />}
-                  <div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Skanerlab bo'lmasa, kalitni qo'lda kiriting:</div>
-                    <code className="sf-mono" data-testid="totp-secret" style={{ wordBreak: 'break-all', fontSize: 13 }}>{stage.secret}</code>
+                  {qr && <img className="sf-auth__qr" src={qr} alt="2FA QR kod" width={200} height={200} />}
+                  <div className="sf-auth__secret">
+                    <span className="sf-auth__hint">Skanerlab bo‘lmasa, kalitni qo‘lda kiriting:</span>
+                    <code className="sf-mono" data-testid="totp-secret">{stage.secret}</code>
                   </div>
-                  <Button variant="primary" onClick={() => setStage({ ...stage, step: 2 })} style={{ width: '100%' }}>Davom etish</Button>
+                  <Button variant="primary" onClick={() => setStage({ ...stage, step: 2 })} className="sf-btn--block">Davom etish</Button>
                 </>
               ) : (
                 <>
-                  <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Ilovada paydo bo'lgan 6 xonali kodni kiriting.</p>
+                  <p className="sf-auth__hint">Ilovada paydo bo‘lgan 6 xonali kodni kiriting.</p>
                   <OtpInput value={code} onChange={setCode} onComplete={(v) => void send(v)} disabled={busy} invalid={!!error} autoFocus />
-                  <Button type="submit" variant="primary" loading={busy} disabled={busy || code.length !== 6} style={{ width: '100%' }}>2FA ni yoqish</Button>
+                  <Button type="submit" variant="primary" loading={busy} disabled={busy || code.length !== 6} className="sf-btn--block">2FA ni yoqish</Button>
                   <Button variant="ghost" onClick={() => setStage({ ...stage, step: 1 })}>QR kodga qaytish</Button>
                 </>
               )}

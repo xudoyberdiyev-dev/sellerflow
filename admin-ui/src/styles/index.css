@@ -1,5 +1,5 @@
 /* D-1: SellerFlow Admin dizayn tizimi (manba: design/superadmin/tokens, components/components.css).
-   Tailwind (index.css) dan OLDIN ulanadi — o'tish davrida eski Tailwind sahifalari buzilmasin. */
+   Oxirida refine.css — premium qayta dizayn qatlami. */
 @import "./fonts.css";
 @import "./colors.css";
 @import "./typography.css";
@@ -8,3 +8,4 @@
 @import "./components.css";
 @import "./shell.css";
 @import "./pages.css";
+@import "./refine.css";
