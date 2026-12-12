@@ -3,6 +3,8 @@ package uz.sellerflow.marketplace;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,5 +31,16 @@ class UzumFinanceSyncTest {
         assertThat(UzumFinanceSync.instant(m.readTree("{\"date\":\"2026-11-01T10:00:00Z\"}"), "date")).isEqualTo(Instant.parse("2026-11-01T10:00:00Z"));
         assertThat(UzumFinanceSync.instant(m.readTree("{\"x\":\"2026-11-01T15:00:00\"}"), "date", "x")).isEqualTo(Instant.parse("2026-11-01T10:00:00Z"));
         assertThat(UzumFinanceSync.instant(m.readTree("{\"date\":\"bad\"}"), "date")).isNull();
+    }
+
+    @Test
+    void isDeep_firstSync_neverDeep_orMonthOld() {
+        Instant now = Instant.parse("2026-12-12T00:00:00Z");
+        Timestamp recent = Timestamp.from(now.minus(Duration.ofDays(1)));
+        assertThat(UzumFinanceSync.isDeep(null, null, now)).isTrue();                     // birinchi sinxron
+        assertThat(UzumFinanceSync.isDeep(recent, null, now)).isTrue();                   // chuqur o'qish bo'lmagan
+        assertThat(UzumFinanceSync.isDeep(recent, recent, now)).isFalse();                // yaqinda bo'lgan — 35 kun
+        assertThat(UzumFinanceSync.isDeep(recent, Timestamp.from(now.minus(Duration.ofDays(29))), now)).isFalse();
+        assertThat(UzumFinanceSync.isDeep(recent, Timestamp.from(now.minus(Duration.ofDays(30))), now)).isTrue();
     }
 }

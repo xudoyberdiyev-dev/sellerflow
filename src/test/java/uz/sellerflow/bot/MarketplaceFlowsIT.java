@@ -204,6 +204,38 @@ class MarketplaceFlowsIT extends IntegrationTest {
         assertThat(count("select count(*) from marketplace_sales")).isEqualTo(4);
     }
 
+    /** M-3: birinchi sinxron 90 kun, keyingisi 35 kun, oyda bir marta yana 90 kun. */
+    @Test
+    void financeWindow_deepReadMonthly() {
+        long u = onboardedUser();
+        uzum.setProducts(9001, TWO_PRODUCTS);
+        uzum.setFinance(9001, "[]", "[]");
+        text(u, Texts.BTN_SETTINGS);
+        click(u, Texts.BTN_IMPORT_UZUM);
+        click(u, Texts.BTN_UZUM_ENTER_KEY);
+        text(u, FakeUzum.VALID);
+        assertThat(windowDays()).isBetween(89L, 90L);
+        assertThat(count("select count(*) from marketplace_connections where finance_deep_synced_at is not null")).isEqualTo(1);
+
+        resync(u);
+        assertThat(windowDays()).isBetween(34L, 35L);
+
+        jdbc.update("update marketplace_connections set finance_deep_synced_at = now() - interval '31 days'");
+        resync(u);
+        assertThat(windowDays()).isBetween(89L, 90L);
+        assertThat(count("select count(*) from marketplace_connections where finance_deep_synced_at > now() - interval '1 hour'")).isEqualTo(1);
+    }
+
+    private long windowDays() {
+        return java.time.Duration.ofMillis(System.currentTimeMillis() - uzum.lastFinanceFromMs).toDays();
+    }
+
+    private void resync(long u) {
+        jdbc.update("update marketplace_connections set last_sync_at = now() - interval '1 hour'");
+        click(u, Texts.BTN_IMPORT_UZUM);
+        click(u, Texts.BTN_UZUM_SYNC);
+    }
+
     @Test
     void financeFailure_doesNotBreakProductSync() {
         long u = onboardedUser();

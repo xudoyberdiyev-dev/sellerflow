@@ -17,6 +17,7 @@ import java.util.Locale;
 /**
  * V3: Uzum moliya — sotuv qatorlari ({@code /v1/finance/orders}, group=false) va xarajatlar ({@code /v1/finance/expenses}).
  * Birinchi marta 90 kunlik tarix, keyin har sinxronda oxirgi 35 kun qayta o'qiladi (PROCESSING → TO_WITHDRAW o'zgarishlari).
+ * Oyiga bir marta (M-3) yana 90 kun «chuqur» o'qiladi — 35 kundan eski qatorlarning kech o'zgargan statusi uchun.
  * Qator kaliti — (do'kon, buyurtma, qator ID); xarajat — ID. Xarajat tasnifi {@code code} bo'yicha (Kiril/lotin bir xil).
  */
 @Component
@@ -27,6 +28,8 @@ public class UzumFinanceSync {
     static final int MAX_PAGES = 40;
     static final Duration FIRST = Duration.ofDays(90);
     static final Duration REFRESH = Duration.ofDays(35);
+    /** Chuqur (90 kunlik) qayta o'qish oralig'i. */
+    static final Duration DEEP_EVERY = Duration.ofDays(30);
 
     public record Result(int sales, int expenses) {}
 
@@ -39,10 +42,13 @@ public class UzumFinanceSync {
     }
 
     public Result sync(long businessId, String token, List<Long> shopIds) {
-        Timestamp last = jdbc.query("select finance_synced_at from marketplace_connections where business_id = ? and marketplace = 'UZUM'",
-                rs -> rs.next() ? rs.getTimestamp(1) : null, businessId);
+        Timestamp[] marks = jdbc.query("""
+                select finance_synced_at, finance_deep_synced_at from marketplace_connections
+                where business_id = ? and marketplace = 'UZUM'""",
+                rs -> rs.next() ? new Timestamp[]{rs.getTimestamp(1), rs.getTimestamp(2)} : new Timestamp[2], businessId);
         Instant now = Instant.now();
-        long from = now.minus(last == null ? FIRST : REFRESH).toEpochMilli();
+        boolean deep = isDeep(marks[0], marks[1], now);
+        long from = now.minus(deep ? FIRST : REFRESH).toEpochMilli();
         long to = now.toEpochMilli();
         int sales = 0, expenses = 0;
         for (long shop : shopIds) {
@@ -57,9 +63,20 @@ public class UzumFinanceSync {
                 if (pg.products().size() < EXPENSES_PAGE) break;
             }
         }
-        jdbc.update("update marketplace_connections set finance_synced_at = now(), finance_error = null where business_id = ? and marketplace = 'UZUM'",
-                businessId);
+        jdbc.update("""
+                update marketplace_connections set finance_synced_at = now(), finance_error = null,
+                  finance_deep_synced_at = case when ? then now() else finance_deep_synced_at end
+                where business_id = ? and marketplace = 'UZUM'""", deep, businessId);
         return new Result(sales, expenses);
+    }
+
+    /**
+     * 90 kunlik oyna kerakmi: birinchi sinxron, chuqur o'qish hech bo'lmagan yoki oxirgisidan {@link #DEEP_EVERY} o'tgan.
+     * Aks holda — oxirgi 35 kun.
+     */
+    static boolean isDeep(Timestamp lastSync, Timestamp lastDeep, Instant now) {
+        if (lastSync == null || lastDeep == null) return true;
+        return !lastDeep.toInstant().isAfter(now.minus(DEEP_EVERY));
     }
 
     boolean saveSale(long businessId, long shopId, JsonNode r) {

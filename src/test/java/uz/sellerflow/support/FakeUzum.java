@@ -41,10 +41,13 @@ public class FakeUzum extends UzumClient {
     public final Map<Long, List<JsonNode>> salesByShop = new ConcurrentHashMap<>();
     public final Map<Long, List<JsonNode>> expensesByShop = new ConcurrentHashMap<>();
     public volatile boolean financeFails;
+    /** Oxirgi moliya so'rovining boshlanish vaqti (oyna uzunligini tekshirish uchun). */
+    public volatile long lastFinanceFromMs;
 
     @Override
     public ProductPage financeOrders(String token, List<Long> shopIds, long fromMs, long toMs, int page, int size) {
         if (financeFails) throw new UzumException(Failure.SERVER, "HTTP 500");
+        lastFinanceFromMs = fromMs;
         return slice(salesByShop.getOrDefault(shopIds.get(0), List.of()), page, size);
     }
 
@@ -87,5 +90,6 @@ public class FakeUzum extends UzumClient {
         salesByShop.clear();
         expensesByShop.clear();
         financeFails = false;
+        lastFinanceFromMs = 0;
     }
 }
