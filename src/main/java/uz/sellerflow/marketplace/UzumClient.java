@@ -58,6 +58,7 @@ public class UzumClient {
     private final RestClient client;
     private final ObjectMapper mapper;
     private final long gapMs;
+    private final boolean proxyConfigured;
     private final Map<Integer, Long> lastCall = new ConcurrentHashMap<>();
     private LongConsumer sleeper = UzumClient::sleep;
 
@@ -78,10 +79,16 @@ public class UzumClient {
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(proxyUrl)).build();
         this.mapper = mapper;
         this.gapMs = gapMs;
+        this.proxyConfigured = proxyUrl != null && !proxyUrl.isBlank();
     }
+
+    /** UZUM_PROXY_URL berilganmi (WAF xabarlarida operatorga maslahat uchun). */
+    public boolean proxyConfigured() { return proxyConfigured; }
 
     static ClientHttpRequestFactory requestFactory(String proxyUrl) {
         if (proxyUrl == null || proxyUrl.isBlank()) {
+            log.info("Uzum requests go direct (UZUM_PROXY_URL not set). If the server is outside Uzbekistan, "
+                    + "Uzum WAF may answer 403 HTML — see docs/UZUM_PROXY.md");
             SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
             rf.setConnectTimeout(10_000);
             rf.setReadTimeout(30_000);

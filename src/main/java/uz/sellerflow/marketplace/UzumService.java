@@ -86,6 +86,25 @@ public class UzumService {
         this.alertChatId = chat == null ? "" : chat.strip();
     }
 
+    private final java.util.concurrent.atomic.AtomicLong lastWafAlertMs = new java.util.concurrent.atomic.AtomicLong();
+    static final long WAF_ALERT_GAP_MS = 60 * 60 * 1000L;
+
+    /** Operatorga WAF maslahati: proksi berilmagan bo'lsa — nima qilish kerakligini aytadi. */
+    String wafHint() {
+        return client.proxyConfigured()
+                ? "UZUM_PROXY_URL berilgan, lekin Uzum baribir blokladi: proksi IP'si O'zbekistonda ekanini va ishlayotganini tekshiring."
+                : "UZUM_PROXY_URL berilmagan: server chet elda bo'lsa O'zbekistondagi proksi kerak (docs/UZUM_PROXY.md).";
+    }
+
+    /** Ulash yoki qo'lda sinxron paytidagi WAF bloki — operatorga ko'pi bilan soatiga bir marta xabar. */
+    public void alertWaf(String where) {
+        long now = System.currentTimeMillis();
+        long last = lastWafAlertMs.get();
+        if (now - last < WAF_ALERT_GAP_MS || !lastWafAlertMs.compareAndSet(last, now)) return;
+        log.warn("Uzum WAF blocked a request ({}); proxyConfigured={}", where, client.proxyConfigured());
+        alert("⚠️ <b>SellerFlow: Uzum WAF</b>\n\n" + where + " Uzum server IP'ni blokladi (403 HTML).\n" + wafHint());
+    }
+
     /** Operatorga (ALERT_TELEGRAM_CHAT_ID) qisqa xabar; sotuvchi ma'lumoti va kalit yozilmaydi. */
     void alert(String text) {
         if (alerts == null || alertChatId.isEmpty()) return;
@@ -110,6 +129,7 @@ public class UzumService {
         try {
             shops = client.shops(token);
         } catch (UzumException e) {
+            if (e.failure() == Failure.WAF_BLOCKED) alertWaf("Sotuvchi kalitni ulayotganda");
             throw new ConnectException(map(e.failure()));
         }
         if (shops.isEmpty()) throw new ConnectException(ConnectError.NO_SHOPS);
@@ -281,7 +301,7 @@ public class UzumService {
         log.info("Uzum nightly sync: ok={} failed={} reasons={}", ok, failed, reasons);
         // Faqat tizimli muammo: WAF yoki ko'pchilik xato (bitta sotuvchining noto'g'ri kaliti — alert emas)
         if (waf || (failed > 0 && failed >= Math.max(1, (ok + failed) / 2) && !reasons.keySet().equals(java.util.Set.of("INVALID_TOKEN")))) {
-            alert("⚠️ <b>SellerFlow: Uzum sinxroni</b>\n\n" + (waf ? "Uzum WAF server IP'ni blokladi (403 HTML).\n" : "")
+            alert("⚠️ <b>SellerFlow: Uzum sinxroni</b>\n\n" + (waf ? "Uzum WAF server IP'ni blokladi (403 HTML).\n" + wafHint() + "\n" : "")
                     + "Muvaffaqiyatli: " + ok + " · xato: " + failed + "\nSabablar: " + reasons
                     + "\n\nTekshiring: <code>docker compose logs app | grep Uzum</code>");
         }

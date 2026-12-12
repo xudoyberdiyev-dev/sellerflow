@@ -9,6 +9,7 @@ import uz.sellerflow.calculation.Money;
 import uz.sellerflow.catalog.ProductFileParser;
 import uz.sellerflow.catalog.ProductImportService;
 import uz.sellerflow.catalog.ProductService;
+import uz.sellerflow.marketplace.UzumClient;
 import uz.sellerflow.marketplace.UzumClient.UzumException;
 import uz.sellerflow.marketplace.UzumService;
 import uz.sellerflow.marketplace.UzumService.ConnectException;
@@ -225,6 +226,7 @@ public class MarketplaceHandler {
                 if (x.sales() > 0) kb.row(Kb.cb(Texts.BTN_REPORT, "mk:rep:30"));
             }
         } catch (UzumException e) {
+            if (e.failure() == UzumClient.Failure.WAF_BLOCKED) uzum.alertWaf("Qo'lda sinxron paytida");
             msg = "⚠️ " + errorText(e.failure().name());
         } catch (RuntimeException e) {
             log.warn("Uzum sync business={} failed: {}", businessId, e.getClass().getSimpleName());
