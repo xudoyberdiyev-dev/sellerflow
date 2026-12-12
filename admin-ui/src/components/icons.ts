@@ -119,6 +119,12 @@ import {
   Users,
   WifiOff,
   X,
+  LogIn,
+  UserRoundPlus,
+  BadgeCheck,
+  Undo2,
+  CircleDot,
+  PanelLeft,
 } from 'lucide-react'
 
 export const ICONS: Record<string, LucideIcon> = {
@@ -239,4 +245,10 @@ export const ICONS: Record<string, LucideIcon> = {
   'users': Users,
   'wifi-off': WifiOff,
   'x': X,
+  'log-in': LogIn,
+  'user-round-plus': UserRoundPlus,
+  'badge-check': BadgeCheck,
+  'undo-2': Undo2,
+  'circle-dot': CircleDot,
+  'panel-left': PanelLeft,
 }

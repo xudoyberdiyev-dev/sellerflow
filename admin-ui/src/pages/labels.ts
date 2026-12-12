@@ -55,3 +55,32 @@ export function periodParams(v: string, p: URLSearchParams) {
   p.set('from', ymd(from))
   p.set('to', ymd(to))
 }
+
+/** Audit amali kodi → o'zbekcha nom va ikonka (jadval, filtr va bildirishnomalar uchun bitta manba). */
+export const AUDIT_ACTION: Record<string, { label: string; icon: string; tone?: Tone }> = {
+  ADMIN_LOGIN: { label: 'Admin tizimga kirdi', icon: 'log-in' },
+  ADMIN_LOGIN_FAILED: { label: 'Kirish urinishi muvaffaqiyatsiz', icon: 'shield-x', tone: 'warning' },
+  ADMIN_LOCKED: { label: 'Admin hisobi qulflandi', icon: 'shield-alert', tone: 'danger' },
+  ADMIN_CREATED: { label: 'Yangi admin yaratildi', icon: 'user-plus' },
+  ADMIN_STATUS_CHANGE: { label: 'Holat o‘zgartirildi', icon: 'ban', tone: 'warning' },
+  ADMIN_PASSWORD_CHANGED: { label: 'Parol almashtirildi', icon: 'key-round' },
+  ADMIN_RECOVERED: { label: 'Admin hisobi tiklandi', icon: 'rotate-ccw-key' },
+  ACCESS_REQUESTED: { label: 'Ma’lumotga kirish so‘raldi', icon: 'key-round', tone: 'info' },
+  ACCESS_APPROVED: { label: 'Sotuvchi ruxsat berdi', icon: 'lock-open', tone: 'success' },
+  ACCESS_DECLINED: { label: 'Sotuvchi rad etdi', icon: 'circle-x', tone: 'danger' },
+  ACCESS_REVOKED: { label: 'Kirish ruxsati bekor qilindi', icon: 'lock', tone: 'danger' },
+  ACCESS_DATA_VIEWED: { label: 'Himoyalangan ma’lumot ko‘rildi', icon: 'eye', tone: 'privacy' },
+  USER_REGISTERED: { label: 'Sotuvchi botga qo‘shildi', icon: 'user-round-plus', tone: 'success' },
+  CONSENT_ACCEPTED: { label: 'Shartlar qabul qilindi', icon: 'file-check' },
+  ACCOUNT_ACTIVATED: { label: 'Profil faollashtirildi', icon: 'badge-check', tone: 'success' },
+  DELETION_REQUESTED: { label: 'Akkauntni o‘chirish so‘raldi', icon: 'trash-2', tone: 'orange' },
+  DELETION_CANCELLED: { label: 'O‘chirish bekor qilindi', icon: 'undo-2' },
+  ACCOUNT_CLOSED: { label: 'Akkaunt yopildi', icon: 'archive' },
+  ACCOUNT_PURGED: { label: 'Ma’lumotlar butunlay o‘chirildi', icon: 'trash-2', tone: 'danger' },
+  SUPPORT_UPDATED: { label: 'Qo‘llab-quvvatlash kontakti o‘zgardi', icon: 'life-buoy' },
+  EXPORT_SELLERS: { label: 'Sotuvchilar eksport qilindi', icon: 'file-down' },
+  EXPORT_AUDIT: { label: 'Audit eksport qilindi', icon: 'file-down' },
+}
+export const auditAction = (code: string) => AUDIT_ACTION[code] ?? { label: code, icon: 'circle-dot' }
+
+export const ACTOR_LABEL: Record<string, string> = { ADMIN: 'Administrator', USER: 'Sotuvchi', SYSTEM: 'Tizim' }

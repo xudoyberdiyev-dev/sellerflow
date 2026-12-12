@@ -1,28 +1,31 @@
 /* D-3: ilova qobig'i joylashuvi (Sidebar + Topbar + kontent). */
-.sf-shell { display: flex; height: 100vh; background: var(--bg-app); }
+.sf-shell { display: flex; height: 100vh; height: 100dvh; background: var(--bg-app); }
 .sf-shell__side { display: flex; height: 100%; }
-.sf-shell__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sf-shell__main { flex: 1; overflow-y: auto; }
-.sf-shell__content { max-width: 72rem; margin: 0 auto; padding: 24px 16px; }
+/* Asosiy kontent — ichki «canvas» panel: yon panel fonidan bitta yupqa chiziq va soya bilan ajraladi. */
+.sf-shell__body { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: var(--canvas-gap) var(--canvas-gap) var(--canvas-gap) 0; background: var(--bg-canvas); border-radius: var(--radius-canvas); box-shadow: 0 0 0 1px var(--border-default), var(--shadow-card); overflow: hidden; }
+.sf-shell__main { flex: 1; overflow-y: auto; scrollbar-gutter: stable; }
+.sf-shell__content { max-width: 76rem; margin: 0 auto; padding: 28px 16px 48px; }
 .sf-shell__scrim { display: none; }
 .sf-shell__menu-btn { display: none; }
-@media (min-width: 768px) { .sf-shell__content { padding: 24px 32px; } }
+@media (min-width: 768px) { .sf-shell__content { padding: 28px 36px 56px; } }
 @media (max-width: 767px) {
   .sf-shell__menu-btn { display: inline-flex; }
-  .sf-shell__side { position: fixed; inset: 0 auto 0 0; z-index: 40; transform: translateX(-100%); transition: transform var(--dur-base) var(--ease-out); }
+  .sf-shell__body { margin: 0; border-radius: 0; box-shadow: none; }
+  .sf-shell__side { position: fixed; inset: 0 auto 0 0; z-index: 40; box-shadow: var(--shadow-modal); transform: translateX(-100%); transition: transform var(--dur-base) var(--ease-out); }
   .sf-shell[data-menu-open="true"] .sf-shell__side { transform: none; }
   .sf-shell[data-menu-open="true"] .sf-shell__scrim { display: block; position: fixed; inset: 0; z-index: 39; background: var(--bg-overlay); }
   .sf-topbar { padding: 0 12px; }
   .sf-topbar .sf-crumbs { display: none; }
 }
-.sf-health { display: inline-flex; align-items: center; }
-button.sf-health { background: none; border: 0; padding: 0; cursor: pointer; border-radius: var(--radius-badge); }
-button.sf-health:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.sf-health { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 999px; font: var(--weight-medium) 12px/1 var(--font-sans); color: var(--text-secondary); cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
+.sf-health:hover { background: var(--bg-hover); color: var(--text-primary); }
+.sf-health:focus-visible { box-shadow: var(--focus-ring); }
+.sf-health__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success-icon); box-shadow: 0 0 0 3px color-mix(in oklab, var(--success-icon) 22%, transparent); }
+.sf-health[data-state="degraded"] .sf-health__dot { background: var(--warning-icon); box-shadow: 0 0 0 3px color-mix(in oklab, var(--warning-icon) 24%, transparent); }
+.sf-health[data-state="down"] .sf-health__dot { background: var(--danger-icon); box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger-icon) 24%, transparent); }
 .sf-boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: var(--bg-app); }
 @media (max-width: 900px) { .sf-health { display: none; } }
 .sf-topbar .sf-crumbs { min-width: 0; overflow: hidden; white-space: nowrap; }
-.sf-user, .sf-user__name { color: var(--text-primary); }
-@media (max-width: 1100px) { .sf-user .sf-user__name, .sf-user .sf-user__role { display: none; } }
 @media (max-width: 480px) { .sf-topbar__search kbd, .sf-topbar__search .sf-kbd { display: none; } .sf-topbar { gap: 4px; } }
 .sf-skip { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: var(--radius-control); font: var(--type-body-strong); text-decoration: none; }
 .sf-skip:focus { top: 8px; box-shadow: var(--focus-ring); }

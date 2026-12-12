@@ -80,3 +80,54 @@ export function StatCard({ label, value, delta, deltaLabel = 'oldingi davrga nis
     </div>
   )
 }
+
+export interface KpiItem {
+  label: ReactNode; value?: ReactNode; delta?: number | null; deltaLabel?: string; trend?: number[]
+  hint?: ReactNode; loading?: boolean; invertDelta?: boolean; onClick?: () => void; actionLabel?: string
+}
+
+/**
+ * Bir panelda yonma-yon KPI'lar (alohida kartalar o'rniga): ingichka ajratgichlar, katta raqamlar,
+ * pastida trend chizig'i. Kichik ekranda 2×2 bo'ladi.
+ */
+export function KpiStrip({ items, label }: { items: KpiItem[]; label?: string }) {
+  return (
+    <section className="sf-kpis" aria-label={label}>
+      {items.map((k, i) => {
+        const dir = k.delta == null ? null : k.delta > 0 ? 'up' : k.delta < 0 ? 'down' : 'flat'
+        const good = k.invertDelta ? dir === 'down' : dir === 'up'
+        const tone = dir === 'flat' ? 'flat' : good ? 'up' : 'down'
+        const pct = k.delta == null ? '' : (k.delta > 0 ? '+' : k.delta < 0 ? '−' : '') + Math.abs(k.delta).toFixed(1).replace('.', ',') + '%'
+        const body = (
+          <>
+            <span className="sf-kpi__label">{k.label}</span>
+            {k.loading ? (
+              <>
+                <span className="sf-skel" style={{ width: 96, height: 32, margin: '6px 0 4px' }} />
+                <span className="sf-skel" style={{ width: 140, height: 12 }} />
+              </>
+            ) : (
+              <>
+                <span className="sf-kpi__value">{k.value}</span>
+                <span className="sf-kpi__meta">
+                  {dir && (
+                    <span className={`sf-stat__delta sf-stat__delta--${tone}`}>
+                      <Icon name={dir === 'up' ? 'arrow-up-right' : dir === 'down' ? 'arrow-down-right' : 'minus'} size={12} />{pct}
+                    </span>
+                  )}
+                  <span>{dir ? (k.deltaLabel ?? 'oldingi davrga nisbatan') : k.hint}</span>
+                </span>
+              </>
+            )}
+            {!k.loading && k.trend && k.trend.length > 1 && (
+              <span className="sf-kpi__spark"><Sparkline data={k.trend} width={200} height={28} color={tone === 'down' ? 'var(--danger-icon)' : 'var(--chart-1)'} /></span>
+            )}
+          </>
+        )
+        return k.onClick
+          ? <button key={i} type="button" className="sf-kpi sf-kpi--link" onClick={k.onClick} aria-label={k.actionLabel}>{body}<Icon name="arrow-up-right" size={14} className="sf-kpi__go" /></button>
+          : <div key={i} className="sf-kpi">{body}</div>
+      })}
+    </section>
+  )
+}

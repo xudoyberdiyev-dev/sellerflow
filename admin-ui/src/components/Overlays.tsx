@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
+import { useFloating } from './floating'
 import { Kbd } from './Tooltip'
 import { Button, IconButton } from './Button'
 import { Field, Textarea } from './Input'
@@ -43,33 +45,41 @@ export function Drawer({ open, onClose, title, subtitle, actions, children, foot
 
 // ---------------------------------------------------------------- Popover & DropdownMenu
 
-function useOutside(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void) {
+function useOutside(open: boolean, refs: RefObject<HTMLElement | null>[], close: () => void) {
   const closeRef = useRef(close)
   closeRef.current = close
+  const refsRef = useRef(refs)
+  refsRef.current = refs
   useEffect(() => {
     if (!open) return
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) closeRef.current() }
-    const k = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
-    document.addEventListener('mousedown', h); document.addEventListener('keydown', k)
-    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k) }
-  }, [open, ref])
+    const h = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (!refsRef.current.some((r) => r.current?.contains(t))) closeRef.current()
+    }
+    const k = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() } }
+    document.addEventListener('mousedown', h); document.addEventListener('keydown', k, true)
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k, true) }
+  }, [open])
 }
 
 export interface TriggerProps { onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'dialog' | 'menu'; 'aria-controls': string }
 
 export interface PopoverProps { trigger: (p: TriggerProps) => ReactNode; children?: ReactNode; align?: 'start' | 'end'; width?: number; defaultOpen?: boolean; label?: string }
 
-/** Langarlangan suzuvchi panel. trigger — render-prop. */
+/** Langarlangan suzuvchi panel. trigger — render-prop. Portal orqali chiqadi: jadval yoki panel uni kesmaydi. */
 export function Popover({ trigger, children, align = 'start', width, defaultOpen = false, label }: PopoverProps) {
   const [open, setOpen] = useState(defaultOpen)
   const ref = useRef<HTMLDivElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
   const id = useId()
-  useOutside(open, ref, () => setOpen(false))
-  const pos: CSSProperties = align === 'end' ? { right: 0 } : { left: 0 }
+  useOutside(open, [ref, pop], () => setOpen(false))
+  const pos = useFloating(open, ref, pop, { align, offset: 6 })
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
       {trigger({ onClick: () => setOpen((o) => !o), 'aria-expanded': open, 'aria-haspopup': 'dialog', 'aria-controls': id })}
-      {open && <div id={id} role="dialog" aria-label={label} className="sf-pop" style={{ top: 'calc(100% + 6px)', ...pos, width, padding: 12 }}>{children}</div>}
+      {open && createPortal(
+        <div ref={pop} id={id} role="dialog" aria-label={label} className="sf-pop sf-pop--panel" style={{ ...pos, width, maxWidth: 'calc(100vw - 16px)' }}>{children}</div>,
+        document.body)}
     </div>
   )
 }
@@ -84,38 +94,45 @@ export interface DropdownMenuProps { trigger: (p: TriggerProps) => ReactNode; it
 type ActionItem = Extract<MenuItem, { label: ReactNode }>
 const isAction = (it: MenuItem): it is ActionItem => 'label' in it
 
-/** Amallar menyusi. */
+/** Amallar menyusi. Portal orqali chiqadi; pastda joy bo'lmasa tepaga ochiladi. */
 export function DropdownMenu({ trigger, items = [], align = 'start', label, defaultOpen = false, width = 220 }: DropdownMenuProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [active, setActive] = useState(-1)
   const ref = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const id = useId()
-  useOutside(open, ref, () => setOpen(false))
+  const close = (refocus = false) => {
+    setOpen(false)
+    if (refocus) ref.current?.querySelector<HTMLElement>('button, [tabindex]')?.focus()
+  }
+  useOutside(open, [ref, menu], () => close(true))
+  const pos = useFloating(open, ref, menu, { align, offset: 4 })
   const actionable = items.map((it, i) => (isAction(it) && !it.disabled ? i : -1)).filter((i) => i >= 0)
   const toggle = () => setOpen((o) => {
-    if (!o) { setActive(actionable[0] ?? -1); setTimeout(() => ref.current?.querySelector<HTMLElement>('[role=menu]')?.focus(), 0) }
+    if (!o) { setActive(actionable[0] ?? -1); setTimeout(() => menu.current?.focus(), 0) }
     return !o
   })
   const select = (it: MenuItem) => {
     if (!isAction(it) || it.disabled) return
     it.onSelect?.()
-    if (!it.keepOpen) setOpen(false)
+    if (!it.keepOpen) close(true)
   }
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const p = actionable.indexOf(active)
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(actionable[(p + 1) % actionable.length]) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(actionable[(p - 1 + actionable.length) % actionable.length]) }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(actionable[0]) }
+    else if (e.key === 'End') { e.preventDefault(); setActive(actionable[actionable.length - 1]) }
     else if ((e.key === 'Enter' || e.key === ' ') && items[active]) { e.preventDefault(); select(items[active]) }
-    else if (e.key === 'Tab') setOpen(false)
+    else if (e.key === 'Tab') close(false)
   }
-  const pos: CSSProperties = align === 'end' ? { right: 0 } : { left: 0 }
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
       {trigger({ onClick: toggle, 'aria-expanded': open, 'aria-haspopup': 'menu', 'aria-controls': id })}
-      {open && (
-        <div id={id} role="menu" aria-label={label} tabIndex={-1} className="sf-pop" onKeyDown={onKey}
+      {open && createPortal(
+        <div ref={menu} id={id} role="menu" aria-label={label} tabIndex={-1} className="sf-pop" onKeyDown={onKey}
           aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-          style={{ top: 'calc(100% + 4px)', ...pos, width, outline: 'none' }}>
+          style={{ ...pos, width, maxWidth: 'calc(100vw - 16px)', outline: 'none' }}>
           {items.map((it, i) => 'separator' in it ? <div key={i} className="sf-menu__sep" role="separator" /> :
             'heading' in it ? <div key={i} className="sf-menu__label">{it.heading}</div> : (
               <div key={i} id={`${id}-${i}`} role="menuitem" aria-disabled={it.disabled || undefined} data-active={i === active}
@@ -124,8 +141,8 @@ export function DropdownMenu({ trigger, items = [], align = 'start', label, defa
                 {it.shortcut && <span className="sf-option__meta">{it.shortcut.map((k) => <Kbd key={k}>{k}</Kbd>)}</span>}
               </div>
             ))}
-        </div>
-      )}
+        </div>,
+        document.body)}
     </div>
   )
 }

@@ -17,11 +17,13 @@ const SupportPage = lazy(() => import('./pages/Support').then((m) => ({ default:
 const AuditPage = lazy(() => import('./pages/Audit').then((m) => ({ default: m.AuditPage })))
 const Admins = lazy(() => import('./pages/Admins').then((m) => ({ default: m.Admins })))
 import {
-  Badge, Button, CommandPalette, EmptyState, Icon, IconButton, InlineAlert, Logo, Sidebar, SkeletonText, Topbar,
-  type CommandItem, type Crumb, type NavGroup,
+  Button, CommandPalette, EmptyState, IconButton, InlineAlert, Logo, Sidebar, SkeletonText, Topbar,
+  type CommandItem, type Crumb, type MenuItem, type NavGroup,
 } from './components'
 import { ShellProvider } from './shell'
 import { applyTheme, setTheme, storedTheme, systemTheme, type Theme } from './theme'
+
+const COLLAPSE_KEY = 'sf.sidebar.collapsed'
 
 /** D-3: sahifalar reestri — Sidebar, breadcrumbs va ⌘K shu ro'yxatdan. `superOnly` — SUPPORT'dan yashiriladi. */
 interface PageDef { id: string; path: string; label: string; icon: string; group: string; superOnly?: boolean }
@@ -89,7 +91,22 @@ function Shell({ me, mustChange, onPasswordChanged, onLogout }:
   const loc = useLocation()
   const nav = useNavigate()
   const superadmin = me.role === 'SUPERADMIN'
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSE_KEY) === '1' } catch { return false } })
+  const toggleCollapsed = useCallback(() => setCollapsed((c) => {
+    try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1') } catch { /* storage yo'q */ }
+    return !c
+  }), [])
+  // ⌘B / Ctrl+B — yon menyuni yig'ish/yoyish (matn maydonida emas)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'b' || e.altKey || e.shiftKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      e.preventDefault(); toggleCollapsed()
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [toggleCollapsed])
   const [menuOpen, setMenuOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -125,10 +142,10 @@ function Shell({ me, mustChange, onPasswordChanged, onLogout }:
     setMenuOpen(false)
   }
 
-  const crumbs: Crumb[] = mustChange ? [{ label: 'SellerFlow Admin' }, { label: 'Profil va xavfsizlik' }]
-    : detail ? [{ label: 'SellerFlow Admin' }, { label: current.label, onClick: (e) => { e.preventDefault(); nav(current.path) }, href: '#' + current.path },
-      { label: current.id === 'sellers' ? `Sotuvchi ${loc.pathname.split('/')[2] ?? ''}` : `So‘rov #${loc.pathname.split('/')[2] ?? ''}` }]
-    : [{ label: 'SellerFlow Admin' }, { label: current.label }]
+  const crumbs: Crumb[] = mustChange ? [{ label: 'Profil va xavfsizlik' }]
+    : detail ? [{ label: current.label, onClick: (e) => { e.preventDefault(); nav(current.path) }, href: '#' + current.path },
+      { label: current.id === 'sellers' ? `Sotuvchi ${loc.pathname.split('/')[2] ?? ''}` : `Ruxsat #${loc.pathname.split('/')[2] ?? ''}` }]
+    : [{ label: current.label }]
 
   const toggleTheme = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
@@ -143,34 +160,27 @@ function Shell({ me, mustChange, onPasswordChanged, onLogout }:
     { id: 'logout', label: 'Chiqish', icon: 'log-out', group: 'Amallar', onSelect: onLogout },
   ]
 
-  const footer = (
-    <>
-      <button type="button" className="sf-nav-item" aria-current={current.id === 'profile' ? 'page' : undefined}
-        aria-label={collapsed ? 'Profil' : undefined} onClick={() => go('profile')}>
-        <Icon name="user-round" size={16} /><span className="sf-nav-item__label">Profil</span>
-      </button>
-      <button type="button" className="sf-nav-item" aria-label={collapsed ? 'Chiqish' : undefined} onClick={onLogout}>
-        <Icon name="log-out" size={16} /><span className="sf-nav-item__label">Chiqish</span>
-      </button>
-    </>
-  )
+  const userMenu: MenuItem[] = [
+    { label: 'Profil va xavfsizlik', icon: 'user-round', onSelect: () => go('profile') },
+    { label: theme === 'dark' ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu', icon: theme === 'dark' ? 'sun' : 'moon', onSelect: toggleTheme },
+    { separator: true },
+    { label: 'Chiqish', icon: 'log-out', onSelect: onLogout },
+  ]
 
   return (
     <div className="sf-shell" data-menu-open={menuOpen || undefined}>
       <a className="sf-skip" href="#sf-main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus() }}>Asosiy kontentga o‘tish</a>
       <div className="sf-shell__side">
-        <Sidebar groups={groups} active={current.id} onNavigate={go} collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((c) => !c)} footer={footer} role={me.role} />
+        <Sidebar groups={groups} active={current.id} onNavigate={go} collapsed={collapsed && !menuOpen}
+          onToggleCollapsed={toggleCollapsed} role={me.role} user={{ name: me.email, role: me.role }} userMenu={userMenu} />
       </div>
       <div className="sf-shell__scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
       <div className="sf-shell__body">
         <Topbar
           breadcrumbs={crumbs}
           onOpenSearch={mustChange ? undefined : () => setCmdOpen(true)}
-          user={{ name: me.email, role: me.role }}
-          onUserClick={() => go('profile')}
+          leading={<span className="sf-shell__menu-btn"><IconButton icon="menu" label="Menyuni ochish" onClick={() => setMenuOpen(true)} /></span>}
           actions={<>
-            <span className="sf-shell__menu-btn"><IconButton icon="menu" label="Menyuni ochish" onClick={() => setMenuOpen(true)} /></span>
             {!mustChange && <HealthIndicator onOpen={() => go('status')} />}
             {!mustChange && <Notifications />}
             <IconButton icon={theme === 'dark' ? 'sun' : 'moon'} label={theme === 'dark' ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'} onClick={toggleTheme} />
@@ -241,8 +251,9 @@ function HealthIndicator({ onOpen }: { onOpen: () => void }) {
   }, [])
   if (state === 'unknown') return null
   return (
-    <button type="button" className="sf-health" title="Tizim holati (har 60 soniyada)" onClick={onOpen}>
-      <Badge tone={state === 'ok' ? 'success' : 'warning'}>{state === 'ok' ? 'Tizim ishlayapti' : 'Tizimda muammo'}</Badge>
+    <button type="button" className="sf-health" data-state={state} title="Tizim holati (har 60 soniyada tekshiriladi)" onClick={onOpen}>
+      <span className="sf-health__dot" aria-hidden="true" />
+      <span>{state === 'ok' ? 'Tizim ishlayapti' : 'Tizimda muammo'}</span>
     </button>
   )
 }

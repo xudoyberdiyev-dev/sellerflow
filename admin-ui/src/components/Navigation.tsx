@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { Kbd, Tooltip } from './Tooltip'
 import { Avatar } from './Avatar'
 import { IconButton } from './Button'
+import { DropdownMenu, type MenuItem } from './Overlays'
 
 // ---------------------------------------------------------------- Tabs & Breadcrumbs
 
@@ -61,82 +62,102 @@ export interface NavGroup { label: string; items: NavItem[] }
 export interface SidebarProps {
   groups: NavGroup[]; active?: string; onNavigate?: (id: string) => void; collapsed?: boolean
   onToggleCollapsed?: () => void; footer?: ReactNode; role?: string
+  /** Pastdagi foydalanuvchi menyusi (profil, chiqish). */
+  user?: { name: string; role: string }; userMenu?: MenuItem[]
 }
 
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
+const MOD = isMac ? '⌘' : 'Ctrl'
+
 /** Guruhlangan, yig'iladigan yon navigatsiya. Rolga mos kelmagan bandlar yashiriladi. */
-export function Sidebar({ groups = [], active, onNavigate, collapsed = false, onToggleCollapsed, footer, role }: SidebarProps) {
-  const [closed, setClosed] = useState<Record<string, boolean>>({})
+export function Sidebar({ groups = [], active, onNavigate, collapsed = false, onToggleCollapsed, footer, role, user, userMenu }: SidebarProps) {
+  const tip = (label: string, node: ReactElement, key?: string, shortcut?: string) =>
+    collapsed ? <Tooltip key={key} content={label} shortcut={shortcut} placement="right">{node}</Tooltip> : node
   return (
     <aside className="sf-sidebar" data-collapsed={collapsed || undefined} aria-label="Asosiy navigatsiya">
-      <div className="sf-sidebar__head"><Logo variant={collapsed ? 'mark' : 'full'} size={28} /></div>
+      <div className="sf-sidebar__head">
+        <Logo variant={collapsed ? 'mark' : 'full'} size={26} />
+        {onToggleCollapsed && !collapsed && (
+          <Tooltip content="Menyuni yig‘ish" shortcut={`${MOD} B`} placement="bottom">
+            <button type="button" className="sf-sidebar__toggle" onClick={onToggleCollapsed} aria-label="Menyuni yig‘ish" aria-keyshortcuts={isMac ? 'Meta+B' : 'Control+B'}>
+              <Icon name="panel-left" size={16} />
+            </button>
+          </Tooltip>
+        )}
+      </div>
       <nav className="sf-sidebar__nav">
         {groups.map((g) => {
           const items = g.items.filter((it) => !it.roles || !role || it.roles.includes(role))
           if (!items.length) return null
-          const isClosed = closed[g.label] && !collapsed
           return (
-            <div key={g.label} className="sf-sidebar__group">
-              <button type="button" className="sf-sidebar__group-label" aria-expanded={!isClosed} onClick={() => setClosed((c) => ({ ...c, [g.label]: !c[g.label] }))}>
-                {g.label}<Icon name={isClosed ? 'chevron-right' : 'chevron-down'} size={12} />
-              </button>
-              {!isClosed && items.map((it) => {
-                const btn = (
-                  <button key={it.id} type="button" className="sf-nav-item" aria-current={it.id === active ? 'page' : undefined}
-                    aria-label={collapsed ? it.label : undefined} onClick={() => onNavigate?.(it.id)}>
-                    <Icon name={it.icon} size={16} />
-                    <span className="sf-nav-item__label">{it.label}</span>
-                    {it.count != null && <span className="sf-nav-item__count">{it.count}</span>}
-                  </button>
-                )
-                return collapsed ? <Tooltip key={it.id} content={it.label}>{btn}</Tooltip> : btn
-              })}
+            <div key={g.label} className="sf-sidebar__group" role="group" aria-label={g.label}>
+              <div className="sf-sidebar__group-label" aria-hidden="true">{g.label}</div>
+              {items.map((it) => tip(it.label, (
+                <button key={it.id} type="button" className="sf-nav-item" aria-current={it.id === active ? 'page' : undefined}
+                  aria-label={collapsed ? it.label : undefined} onClick={() => onNavigate?.(it.id)}>
+                  <Icon name={it.icon} size={16} />
+                  <span className="sf-nav-item__label">{it.label}</span>
+                  {it.count != null && <span className="sf-nav-item__count">{it.count}</span>}
+                </button>
+              ), it.id))}
             </div>
           )
         })}
       </nav>
       <div className="sf-sidebar__foot">
         {footer}
-        {onToggleCollapsed && (
-          <button type="button" className="sf-nav-item" onClick={onToggleCollapsed} aria-label={collapsed ? 'Menyuni yoyish' : 'Menyuni yig‘ish'}>
-            <Icon name={collapsed ? 'panel-left-open' : 'panel-left-close'} size={16} />
-            <span className="sf-nav-item__label">Menyuni yig‘ish</span>
+        {onToggleCollapsed && collapsed && tip('Menyuni yoyish', (
+          <button type="button" className="sf-nav-item" onClick={onToggleCollapsed} aria-label="Menyuni yoyish" aria-keyshortcuts={isMac ? 'Meta+B' : 'Control+B'}>
+            <Icon name="panel-left-open" size={16} />
           </button>
+        ), undefined, `${MOD} B`)}
+        {user && (
+          <DropdownMenu align="start" label="Hisob" width={232} items={[
+            { heading: <span className="sf-user-menu__head"><span className="sf-user-menu__email">{user.name}</span><span>{ROLE_TEXT[user.role] ?? user.role}</span></span> },
+            ...(userMenu ?? []),
+          ]} trigger={(p) => (
+            <button type="button" className="sf-user" {...p} aria-label={`Hisob: ${user.name}`}>
+              <Avatar name={user.name} size={26} />
+              <span className="sf-user__text">
+                <span className="sf-user__name">{user.name}</span>
+                <span className="sf-user__role">{ROLE_TEXT[user.role] ?? user.role}</span>
+              </span>
+              <Icon name="chevrons-up-down" size={14} className="sf-user__chev" />
+            </button>
+          )} />
         )}
       </div>
     </aside>
   )
 }
 
-// ---------------------------------------------------------------- Topbar
+const ROLE_TEXT: Record<string, string> = { SUPERADMIN: 'Superadmin', SUPPORT: 'Support' }
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
+// ---------------------------------------------------------------- Topbar
 
 export interface TopbarProps {
   breadcrumbs?: Crumb[]; onOpenSearch?: () => void; user?: { name: string; role: string }
-  actions?: ReactNode; onMenu?: () => void; onUserClick?: () => void
+  actions?: ReactNode; onMenu?: () => void; onUserClick?: () => void; leading?: ReactNode
 }
 
-/** Yuqori panel: joylashuv, ⌘K qidiruv, amallar, foydalanuvchi. */
-export function Topbar({ breadcrumbs, onOpenSearch, user, actions, onMenu, onUserClick }: TopbarProps) {
+/** Yuqori panel: joylashuv, ⌘K qidiruv, amallar. */
+export function Topbar({ breadcrumbs, onOpenSearch, user, actions, onMenu, onUserClick, leading }: TopbarProps) {
   return (
     <header className="sf-topbar">
       {onMenu && <IconButton icon="menu" label="Menyuni ochish" onClick={onMenu} />}
+      {leading}
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
       <div className="sf-topbar__right">
         {onOpenSearch && (
           <button type="button" className="sf-topbar__search" onClick={onOpenSearch} aria-label="Qidirish va buyruqlar" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
-            <Icon name="search" size={16} /><span>Qidirish yoki buyruq…</span>
-            <span style={{ display: 'flex', gap: 2 }}><Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd><Kbd>K</Kbd></span>
+            <Icon name="search" size={15} /><span>Qidirish…</span>
+            <span className="sf-topbar__keys"><Kbd>{MOD}</Kbd><Kbd>K</Kbd></span>
           </button>
         )}
         {actions}
         {user && (
-          <button type="button" className="sf-user" onClick={onUserClick} aria-label={`Profil: ${user.name}`}>
-            <Avatar name={user.name} size={28} />
-            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-              <span className="sf-user__name">{user.name}</span>
-              <span className="sf-user__role">{user.role}</span>
-            </span>
+          <button type="button" className="sf-user sf-user--compact" onClick={onUserClick} aria-label={`Profil: ${user.name}`}>
+            <Avatar name={user.name} size={26} />
           </button>
         )}
       </div>

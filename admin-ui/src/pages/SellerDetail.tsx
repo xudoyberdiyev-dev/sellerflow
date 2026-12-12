@@ -70,11 +70,10 @@ export function SellerDetail({ me }: { me: Me }) {
 
   return (
     <div className="sf-page">
-      <PageHeader title={label}
+      <PageHeader title={label} back={{ label: 'Sotuvchilar', onClick: () => nav('/sellers') }}
         meta={<div className="sf-page-header__meta"><AccountBadge status={s.status} /><span className="sf-id">{s.telegramUserId}</span>
           {s.displayName && s.businessName && <span className="sf-cell-sub">{s.displayName}</span>}</div>}
         actions={<>
-          <Button icon="arrow-left" onClick={() => nav('/sellers')}>Sotuvchilar</Button>
           {me.role === 'SUPERADMIN' && (s.status === 'CLOSED' || s.status === 'DELETION_REQUESTED') &&
             <Button variant="danger" icon="trash-2" onClick={() => setPurgeOpen(true)}>To‘liq o‘chirish</Button>}
           {canToggle && !active && <Button variant={s.status === 'ACTIVE' ? 'danger' : 'secondary'} icon="ban"

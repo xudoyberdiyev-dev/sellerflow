@@ -10,6 +10,7 @@ import { AccountBadge, PageHeader, Pager, PeriodSelect } from './common'
 import { ACCOUNT_STATUS, CHANNEL_OPTIONS, channelId, periodParams, sellerName, today } from './labels'
 import { useSellerStatusAction } from './useSellerStatusAction'
 import { useLoad } from './useLoad'
+import { useDebouncedApply, useUrlFilters } from './useUrlFilters'
 
 export interface SellerRow {
   telegramUserId: number; status: string; createdAt: string; deletionRequestedAt: string | null
@@ -22,14 +23,16 @@ export interface SellerCard extends SellerRow {
 interface Page { total: number; page: number; size: number; counts: Record<string, number>; items: SellerRow[] }
 
 const SIZE = 25
+const FILTER_DEFAULTS = { page: '0', tab: 'all', tg: '', channel: '', range: '', sort: 'created_desc' }
+// Telegram ID to'liq moslik bo'yicha qidiriladi — qisqa bo'lak bilan so'rov yuborilmaydi (bo'sh = tozalash)
+const TG_READY = (v: string) => v === '' || v.length >= 5
 
 export function Sellers({ me }: { me: Me }) {
-  const [page, setPage] = useState(0)
-  const [tab, setTab] = useState('all')
-  const [q, setQ] = useState('')
-  const [tg, setTg] = useState('')
-  const [channel, setChannel] = useState('')
-  const [range, setRange] = useState('')
+  const [f, update] = useUrlFilters(FILTER_DEFAULTS)
+  const page = Number(f.page) || 0
+  const { tab, tg, channel, range } = f
+  const [q, setQ] = useState(tg)
+  const searching = useDebouncedApply(q, tg, (v) => update({ tg: v, page: '0' }), 450, TG_READY)
   const [preview, setPreview] = useState<SellerRow | null>(null)
   const [exporting, setExporting] = useState(false)
   const nav = useNavigate()
@@ -42,12 +45,12 @@ export function Sellers({ me }: { me: Me }) {
     if (tab !== 'all') p.set('status', tab)
     if (tg) p.set('telegramUserId', tg)
     if (channel) p.set('channel', channel)
+    if (f.sort !== 'created_desc') p.set('sort', f.sort)
     periodParams(range, p)
     return api<Page>(`/sellers?${p}`, { signal })
-  }, [page, tab, tg, channel, range])
+  }, [page, tab, tg, channel, range, f.sort])
   const counts = list.data?.counts ?? {}
   const totalAll = Object.values(counts).reduce((a, b) => a + b, 0)
-  const reset = (fn: () => void) => { fn(); setPage(0) }
 
   const exportCsv = async () => {
     setExporting(true)
@@ -77,23 +80,25 @@ export function Sellers({ me }: { me: Me }) {
     <div className="sf-page">
       <PageHeader title="Sotuvchilar" description="Bot foydalanuvchilari — faqat metadata. Tijoriy ma’lumot faqat sotuvchi roziligi bilan ochiladi."
         actions={superadmin && <Button icon="download" loading={exporting} onClick={exportCsv}>Eksport (CSV)</Button>} />
-      <Tabs label="Holat bo‘yicha" value={tab} onChange={(v) => reset(() => setTab(v))} items={[
+      <Tabs label="Holat bo‘yicha" value={tab} onChange={(v) => update({ tab: v, page: '0' })} items={[
         { value: 'all', label: 'Hammasi', count: totalAll },
         ...['ACTIVE', 'ONBOARDING', 'SUSPENDED', 'DELETION_REQUESTED', 'CLOSED'].map((s) => ({ value: s, label: ACCOUNT_STATUS[s].label, count: counts[s] ?? 0 })),
       ]} />
       <DataTable caption="Sotuvchilar ro‘yxati" rowKey="telegramUserId" selectable={false} columns={columns} rows={list.data?.items ?? []} pageSize={SIZE}
-        loading={list.loading && !list.data} error={list.error} onRetry={list.reload}
+        loading={list.loading && !list.data} refreshing={list.loading && !!list.data} error={list.error} onRetry={list.reload}
+        sort={{ key: 'createdAt', dir: f.sort === 'created_asc' ? 'asc' : 'desc' }}
+        onSortChange={() => update({ sort: f.sort === 'created_asc' ? 'created_desc' : 'created_asc', page: '0' })}
         emptyTitle={tg || channel || range ? 'Hech narsa topilmadi' : 'Hali sotuvchi yo‘q'}
         emptyDescription={tg || channel || range ? 'Filtrlarni o‘zgartirib ko‘ring.' : 'Sotuvchilar botda /start bosgach shu yerda paydo bo‘ladi.'}
         onRowClick={setPreview}
-        footer={list.data ? <Pager page={page} total={list.data.total} size={SIZE} onPage={setPage} /> : null}
+        footer={list.data ? <Pager page={page} total={list.data.total} size={SIZE} onPage={(p) => update({ page: String(p) })} /> : null}
         toolbar={<>
-          <Input size="sm" icon="search" placeholder="Telegram ID" inputMode="numeric" value={q} style={{ width: 200 }} aria-label="Telegram ID bo‘yicha qidirish"
-            onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') reset(() => setTg(q)) }} />
-          <Select size="sm" aria-label="Kanal" value={channel} onChange={(e) => reset(() => setChannel(e.target.value))}
+          <Input size="sm" icon={searching ? 'loader-circle' : 'search'} placeholder="Telegram ID (to‘liq)" inputMode="numeric" value={q} style={{ width: 210 }} aria-label="Telegram ID bo‘yicha qidirish"
+            onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') update({ tg: q, page: '0' }) }} />
+          <Select size="sm" aria-label="Kanal" value={channel} onChange={(e) => update({ channel: e.target.value, page: '0' })}
             options={[{ value: '', label: 'Barcha kanallar' }, ...CHANNEL_OPTIONS]} />
-          <PeriodSelect value={range} onChange={(v) => reset(() => setRange(v))} />
-          {(tg || channel || range) && <Button size="sm" variant="ghost" icon="x" onClick={() => reset(() => { setQ(''); setTg(''); setChannel(''); setRange('') })}>Tozalash</Button>}
+          <PeriodSelect value={range} onChange={(v) => update({ range: v, page: '0' })} />
+          {(tg || channel || range) && <Button size="sm" variant="ghost" icon="x" onClick={() => { setQ(''); update({ tg: '', channel: '', range: '', page: '0' }) }}>Tozalash</Button>}
         </>}
         rowActions={(r) => [
           { label: 'Tafsilotlarni ochish', icon: 'panel-right-open', onSelect: () => setPreview(r) },

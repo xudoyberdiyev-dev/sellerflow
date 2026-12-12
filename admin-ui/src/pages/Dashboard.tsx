@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type Me } from '../api'
 import {
-  Avatar, Button, CHANNELS, Card, CountdownChip, EmptyState, SegmentedControl, Skeleton, SkeletonText, StatCard, Tooltip,
+  Button, CHANNELS, Card, CountdownChip, EmptyState, Icon, KpiStrip, SegmentedControl, Skeleton, SkeletonText, Tooltip,
   formatDate, formatNumber, formatPercent,
 } from '../components'
 import { GrantBadge, LoadError, PageHeader } from './common'
@@ -42,6 +42,8 @@ export function Dashboard({ me }: { me: Me }) {
   const grantCounts = useLoad((signal) => api<Record<string, number>>('/grants/counts', { signal }))
   const d = dash.data
   const loading = dash.loading && !d
+  const refreshing = (dash.loading && !!d) || (grants.loading && !!grants.data) || (grantCounts.loading && !!grantCounts.data)
+  const refresh = () => { dash.reload(); grants.reload(); grantCounts.reload() }
   const openGrants = grantCounts.data ? (grantCounts.data.REQUESTED ?? 0) + (grantCounts.data.APPROVED ?? 0) : undefined
 
   const series = useMemo(() => ({
@@ -57,21 +59,19 @@ export function Dashboard({ me }: { me: Me }) {
         actions={<>
           <SegmentedControl label="Davr" value={period} onChange={setPeriod}
             options={[{ value: '7', label: '7 kun' }, { value: '30', label: '30 kun' }, { value: '90', label: '90 kun' }]} />
-          <Button icon="refresh-cw" onClick={() => { dash.reload(); grants.reload() }} loading={dash.loading && !!d}>Yangilash</Button>
+          <Button icon="refresh-cw" onClick={refresh} loading={refreshing}>Yangilash</Button>
         </>} />
 
       {dash.error && !d ? <LoadError error={dash.error} onRetry={dash.reload} title="Ko‘rsatkichlarni yuklab bo‘lmadi" /> : (
         <>
-          <div className="sf-grid-stats">
-            <StatCard loading={loading} label="Faol sotuvchilar" icon="users" value={d && formatNumber(d.kpis.activeSellers.value)}
-              delta={d?.kpis.activeSellers.changePct} trend={trendOf(series.active)} />
-            <StatCard loading={loading} label="Yangi ro‘yxatdan o‘tganlar" icon="user-plus" value={d && formatNumber(d.kpis.newSellers.value)}
-              delta={d?.kpis.newSellers.changePct} trend={trendOf(series.newSellers)} />
-            <StatCard loading={loading} label="Saqlangan hisoblashlar" icon="calculator" value={d && formatNumber(d.kpis.savedCalculations.value)}
-              delta={d?.kpis.savedCalculations.changePct} trend={trendOf(series.calcs)} />
-            <StatCard loading={loading || (grantCounts.loading && !grantCounts.data)} label="Ochiq kirish so‘rovlari" icon="key-round"
-              value={openGrants === undefined ? '—' : formatNumber(openGrants)} />
-          </div>
+          <KpiStrip label="Asosiy ko‘rsatkichlar" items={[
+            { label: 'Faol sotuvchilar', loading, value: d && formatNumber(d.kpis.activeSellers.value), delta: d?.kpis.activeSellers.changePct, trend: trendOf(series.active) },
+            { label: 'Yangi ro‘yxatdan o‘tganlar', loading, value: d && formatNumber(d.kpis.newSellers.value), delta: d?.kpis.newSellers.changePct, trend: trendOf(series.newSellers) },
+            { label: 'Saqlangan hisoblashlar', loading, value: d && formatNumber(d.kpis.savedCalculations.value), delta: d?.kpis.savedCalculations.changePct, trend: trendOf(series.calcs) },
+            { label: 'Ochiq kirish so‘rovlari', loading: grantCounts.loading && !grantCounts.data,
+              value: openGrants === undefined ? '—' : formatNumber(openGrants), hint: 'kutilayotgan va faol ruxsatlar',
+              onClick: () => nav('/grants'), actionLabel: 'Kirish so‘rovlarini ochish' },
+          ]} />
 
           <div className="sf-grid-2">
             <Card title="Ro‘yxatdan o‘tishlar" description={d ? `Kunlik · ${formatDate(d.from)} – ${formatDate(d.to)}` : 'Kunlik'}>
@@ -113,8 +113,8 @@ export function Dashboard({ me }: { me: Me }) {
               : (
                 <div className="sf-list">
                   {grants.data.slice(0, 5).map((g) => (
-                    <div key={g.id} className="sf-list__item">
-                      <Avatar name={`Sotuvchi ${g.telegramUserId}`} size={28} />
+                    <button type="button" key={g.id} className="sf-list__item sf-list__item--link" onClick={() => nav(g.status === 'APPROVED' && g.adminEmail === me.email ? `/grants/${g.id}` : `/sellers/${g.telegramUserId}`)}>
+                      <span className="sf-list__icon" data-tone={g.status === 'APPROVED' ? 'success' : g.status === 'REQUESTED' ? 'info' : undefined}><Icon name="key-round" size={14} /></span>
                       <div className="sf-cell-stack sf-list__main">
                         <span><span className="sf-id">{g.telegramUserId}</span></span>
                         <span className="sf-cell-sub sf-truncate">{g.purpose}</span>
@@ -122,7 +122,7 @@ export function Dashboard({ me }: { me: Me }) {
                       <span className="sf-cell-sub sf-num">{formatDate(g.requestedAt)}</span>
                       {g.status === 'APPROVED' && g.expiresAt && <CountdownChip expiresAt={g.expiresAt} onExpire={grants.reload} />}
                       <GrantBadge status={g.status} />
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

@@ -20,17 +20,29 @@ export interface DataTableProps<R> {
   toolbar?: ReactNode; bulkActions?: (keys: unknown[]) => ReactNode; caption?: string
   /** D-6: server sahifalash uchun — berilsa ichki sahifalash o'rniga shu pastki qism ko'rsatiladi (null — hech narsa). */
   footer?: ReactNode
+  /** Server tomoni saralash: berilsa qatorlar joyida saralanmaydi, faqat shu callback chaqiriladi. */
+  sort?: SortState; onSortChange?: (s: SortState) => void
+  /** Ma'lumot bor, lekin yangisi yuklanmoqda (sahifa/filtr almashdi) — jadval xiralashadi. */
+  refreshing?: boolean
+  /** Zichlik almashtirgichini ko'rsatish (standart: yo'q). */
+  showDensity?: boolean
 }
+export interface SortState { key: string | null; dir: 'asc' | 'desc' }
 
 const cell = (r: object, k: string) => (r as Record<string, unknown>)[k]
 
 /** Jadval: saralash, ustun tanlash, qator tanlash, sahifalash, zichlik, qator amallari menyusi. */
 export function DataTable<R extends object>({
-  columns = [], rows = [], rowKey = 'id' as keyof R & string, selectable = true, pageSize = 10, maxHeight = 520,
+  columns = [], rows = [], rowKey = 'id' as keyof R & string, selectable = true, pageSize = 10, maxHeight,
   density: densityProp, onDensityChange, rowActions, onRowClick, loading, error, onRetry, emptyTitle = 'Ma’lumot yo‘q', emptyDescription,
-  toolbar, bulkActions, caption, footer,
+  toolbar, bulkActions, caption, footer, sort: sortProp, onSortChange, refreshing, showDensity = false,
 }: DataTableProps<R>) {
-  const [sort, setSort] = useState<{ key: string | null; dir: 'asc' | 'desc' }>({ key: null, dir: 'asc' })
+  const [sortState, setSortState] = useState<SortState>({ key: null, dir: 'asc' })
+  const sort = sortProp ?? sortState
+  const serverPaged = footer !== undefined
+  // Server sahifalangan jadvalda joyida saralash faqat joriy sahifani saralaydi — chalg'itadi. Shuning uchun:
+  // server saralash bo'lsa (onSortChange) — u, bo'lmasa saralash tugmasi ko'rsatilmaydi.
+  const canSort = (c: Column<R>) => !!c.sortable && (!serverPaged || !!onSortChange)
   const [hidden, setHidden] = useState<Set<string>>(() => new Set(columns.filter((c) => c.defaultHidden).map((c) => c.key)))
   const [selected, setSelected] = useState<Set<unknown>>(new Set())
   const [pageState, setPage] = useState(0)
@@ -41,14 +53,14 @@ export function DataTable<R extends object>({
 
   const visible = columns.filter((c) => !hidden.has(c.key))
   const sorted = useMemo(() => {
-    if (!sort.key) return rows
+    if (!sort.key || onSortChange) return rows
     const k = sort.key
     const s = [...rows].sort((a, b) => {
       const x = cell(a, k), y = cell(b, k)
       return typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'uz')
     })
     return sort.dir === 'desc' ? s.reverse() : s
-  }, [rows, sort])
+  }, [rows, sort, onSortChange])
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize))
   // qatorlar soni kamaysa (filtr) sahifa chegaradan chiqmasin
   const page = Math.min(pageState, pages - 1)
@@ -56,11 +68,16 @@ export function DataTable<R extends object>({
   const allOnPage = pageRows.length > 0 && pageRows.every((r) => selected.has(keyOf(r)))
   const someOnPage = pageRows.some((r) => selected.has(keyOf(r)))
 
-  const toggleSort = (k: string) => setSort((s) => (s.key !== k ? { key: k, dir: 'asc' } : s.dir === 'asc' ? { key: k, dir: 'desc' } : { key: null, dir: 'asc' }))
+  const toggleSort = (k: string) => {
+    const next: SortState = sort.key !== k ? { key: k, dir: 'asc' } : sort.dir === 'asc' ? { key: k, dir: 'desc' } : { key: null, dir: 'asc' }
+    if (onSortChange) onSortChange(next); else setSortState(next)
+  }
   const toggleRow = (k: unknown) => setSelected((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const togglePage = () => setSelected((s) => { const n = new Set(s); pageRows.forEach((r) => { if (allOnPage) n.delete(keyOf(r)); else n.add(keyOf(r)) }); return n })
 
-  const colItems: MenuItem[] = columns.filter((c) => c.hideable !== false).map((c) => ({
+  // Ustunlar menyusi faqat yashirsa bo'ladigan (yoki standartda yashirin) ustun bo'lsa chiqadi
+  const hideableCols = columns.filter((c) => c.hideable !== false && (c.hideable || c.defaultHidden))
+  const colItems: MenuItem[] = hideableCols.map((c) => ({
     label: c.header, icon: hidden.has(c.key) ? 'square' : 'square-check', keepOpen: true,
     onSelect: () => setHidden((h) => { const n = new Set(h); if (n.has(c.key)) n.delete(c.key); else n.add(c.key); return n }),
   }))
@@ -81,6 +98,8 @@ export function DataTable<R extends object>({
       const k = keyOf(r); const sel = selected.has(k)
       return (
         <tr key={String(k)} aria-selected={selectable ? sel : undefined} data-clickable={!!onRowClick || undefined}
+          tabIndex={onRowClick ? 0 : undefined}
+          onKeyDown={onRowClick ? (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r) } } : undefined}
           onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest('button,input,label,a')) onRowClick(r) } : undefined}>
           {selectable && <td className="sf-table__check"><Checkbox checked={sel} onChange={() => toggleRow(k)} aria-label="Qatorni tanlash" /></td>}
           {visible.map((c) => <td key={c.key} data-align={c.align}>{c.render ? c.render(r) : (cell(r, c.key) as ReactNode)}</td>)}
@@ -91,32 +110,35 @@ export function DataTable<R extends object>({
   }
 
   return (
-    <div className="sf-table-wrap" data-density={density === 'compact' ? 'compact' : undefined}>
+    <div className="sf-table-wrap" data-density={density === 'compact' ? 'compact' : undefined} data-refreshing={refreshing || undefined} aria-busy={refreshing || loading || undefined}>
       {selected.size > 0 ? (
         <div className="sf-table-toolbar sf-table-toolbar--selected">
           <span>{selected.size} ta tanlandi</span>
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Tanlovni bekor qilish</Button>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>{bulkActions?.([...selected])}</div>
         </div>
-      ) : (
+      ) : (toolbar || showDensity || colItems.length > 0) && (
         <div className="sf-table-toolbar">
           {toolbar}
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <SegmentedControl size="sm" label="Zichlik" value={density} onChange={setDensity}
-              options={[{ value: 'comfortable', label: 'Keng', icon: 'rows-3' }, { value: 'compact', label: 'Zich', icon: 'rows-4' }]} />
-            <DropdownMenu align="end" label="Ustunlar" items={colItems} trigger={(p) => <Button size="sm" icon="columns-3" {...p}>Ustunlar</Button>} />
-          </div>
+          {(showDensity || colItems.length > 0) && (
+            <div className="sf-table-toolbar__end">
+              {showDensity && <SegmentedControl size="sm" label="Zichlik" value={density} onChange={setDensity}
+                options={[{ value: 'comfortable', label: 'Keng', icon: 'rows-3' }, { value: 'compact', label: 'Zich', icon: 'rows-4' }]} />}
+              {colItems.length > 0 && <DropdownMenu align="end" label="Ustunlar" items={colItems}
+                trigger={(p) => <Button size="sm" variant="ghost" icon="columns-3" {...p}>Ustunlar</Button>} />}
+            </div>
+          )}
         </div>
       )}
-      <div className="sf-table-scroll" style={{ maxHeight }}>
+      <div className="sf-table-scroll" style={maxHeight ? { maxHeight } : undefined}>
         <table className="sf-table">
           {caption && <caption className="sf-sr-only">{caption}</caption>}
           <thead>
             <tr>
               {selectable && <th className="sf-table__check"><Checkbox checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={togglePage} aria-label="Sahifadagi barcha qatorlarni tanlash" /></th>}
               {visible.map((c) => (
-                <th key={c.key} data-align={c.align} style={{ width: c.width }} aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  {c.sortable ? (
+                <th key={c.key} data-align={c.align} style={{ width: c.width }} aria-sort={canSort(c) && sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  {canSort(c) ? (
                     <button type="button" className="sf-table__sort" onClick={() => toggleSort(c.key)}>
                       {c.header}<Icon name={sort.key !== c.key ? 'chevrons-up-down' : sort.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={12} />
                     </button>
@@ -129,7 +151,7 @@ export function DataTable<R extends object>({
           <tbody>{body}</tbody>
         </table>
       </div>
-      {footer !== undefined ? (footer && !loading && !error && rows.length > 0 && <div className="sf-table-foot">{footer}</div>) : !loading && !error && rows.length > 0 && (
+      {serverPaged ? (footer && !loading && !error && rows.length > 0 && <div className="sf-table-foot">{footer}</div>) : !loading && !error && rows.length > 0 && (
         <div className="sf-table-foot">
           <span className="sf-num">{page * pageSize + 1}–{Math.min(sorted.length, (page + 1) * pageSize)} / {sorted.length}</span>
           <div className="sf-table-foot__pages">

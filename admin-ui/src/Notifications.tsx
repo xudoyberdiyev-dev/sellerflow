@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, api } from './api'
 import { Button, EmptyState, Icon, IconButton, Popover, formatDateTime } from './components'
+import { auditAction } from './pages/labels'
 
 interface Item { id: number; at: string; action: string; actorType: string; actorId: string | null; entityType: string | null; entityId: string | null; summary: string | null }
 interface Resp { items: Item[]; backupState: string }
@@ -58,7 +59,7 @@ export function Notifications() {
         {unread > 0 && <span className="sf-bell__dot" aria-hidden="true" />}
       </span>
     )}>
-      <div className="sf-row sf-row--between" style={{ marginBottom: 8 }}>
+      <div className="sf-pop__head">
         <strong>Bildirishnomalar</strong>
         {items.some((i) => i.id > seen) && <Button size="sm" variant="ghost" icon="check" onClick={markRead}>O‘qildi</Button>}
       </div>
@@ -71,7 +72,7 @@ export function Notifications() {
           </div>
         )}
         {items.length === 0 && !backupBad ? <EmptyState icon="bell" title="Yangi hodisa yo‘q" /> : items.map((i) => {
-          const l = LABEL[i.action] ?? { text: i.action, icon: 'info' }
+          const l = LABEL[i.action] ?? { text: auditAction(i.action).label, icon: auditAction(i.action).icon }
           return (
             <div key={i.id} className="sf-list__item" data-clickable={!!l.to || undefined}>
               <Icon name={l.icon} size={16} />
